@@ -1,0 +1,243 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Policy Connect — National Portal for Government Schemes{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- GIGW Top Utility Bar -->
+    <div class="gov-topbar">
+        <div class="gov-topbar-inner">
+            <div class="gov-identity">
+                <span class="tricolor-flag" aria-hidden="true">
+                    <span class="flag-saffron"></span>
+                    <span class="flag-white"></span>
+                    <span class="flag-green"></span>
+                </span>
+                <span>{{ site_settings.topbar_text|default:"भारत सरकार | Government of India • Citizen Welfare Portal" }}</span>
+            </div>
+            <div class="gov-accessibility">
+                <a href="#main-content" class="skip-link">Skip to Main Content</a>
+                <span class="divider">|</span>
+                <div class="font-controls" aria-label="Text Size Controls">
+                    <button type="button" onclick="setFontScale(0.9)" title="Decrease Text Size">A-</button>
+                    <button type="button" onclick="setFontScale(1)" title="Normal Text Size">A</button>
+                    <button type="button" onclick="setFontScale(1.12)" title="Increase Text Size">A+</button>
+                </div>
+                <span class="divider">|</span>
+                <button type="button" class="contrast-btn" onclick="toggleHighContrast()" title="Toggle High Contrast">
+                    <i class="fa-solid fa-circle-half-stroke"></i> High Contrast
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tricolor Strip -->
+    <div class="tricolor-strip" aria-hidden="true">
+        <div class="strip-saffron"></div>
+        <div class="strip-white"></div>
+        <div class="strip-green"></div>
+    </div>
+
+    <!-- Official Government Header -->
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a class="brand" href="{% url 'index' %}">
+                <div class="emblem-box" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="38" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="32" cy="32" r="29" stroke="#0B2C52" stroke-width="2.5" fill="#F8FAFC"/>
+                        <circle cx="32" cy="32" r="21" stroke="#FF9933" stroke-width="1.5" stroke-dasharray="3 3"/>
+                        <path d="M32 13L35 21H43L36.5 26L39 34L32 29L25 34L27.5 26L21 21H29L32 13Z" fill="#0B2C52"/>
+                        <rect x="20" y="38" width="24" height="4" rx="2" fill="#138808"/>
+                        <rect x="17" y="44" width="30" height="4" rx="2" fill="#0B2C52"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-kicker">{{ site_settings.portal_kicker|default:"NATIONAL SCHEME DISCOVERY PORTAL" }}</div>
+                    <h1>{{ site_settings.site_name|default:"Policy Connect" }}</h1>
+                    <p>{{ site_settings.site_tagline|default:"One Nation, One Policy Platform • Central & State Schemes" }}</p>
+                </div>
+            </a>
+
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <a href="{% url 'index' %}" class="nav-link"><i class="fa-solid fa-house"></i> Home</a>
+                <a href="{% url 'index' %}#categories" class="nav-link"><i class="fa-solid fa-layer-group"></i> Sectors</a>
+                <a href="{% url 'index' %}#about" class="nav-link"><i class="fa-solid fa-circle-info"></i> About</a>
+                <button type="button" class="nav-search-icon-btn" onclick="openGlobalSearch()" title="Search Schemes Across All Sectors" aria-label="Search Schemes">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+                {% block nav_extra %}{% endblock %}
+                <button type="button" class="nav-helpai-btn" onclick="toggleChatbot()" title="HelpAI — Ask Me Anything">
+                    <span class="helpai-mascot" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <line x1="32" y1="6" x2="32" y2="14" stroke="#0066FF" stroke-width="4" stroke-linecap="round"/>
+                            <circle cx="32" cy="6" r="4" fill="#0066FF"/>
+                            <path d="M16 14H48C54.6 14 60 19.4 60 26V38C60 44.6 54.6 50 48 50H26L15 58V48.5C11.9 46.4 10 42.9 10 38V26C10 19.4 15.4 14 22 14" stroke="#0066FF" stroke-width="4.5" stroke-linejoin="round" fill="#FFFFFF"/>
+                            <rect x="17" y="21" width="30" height="21" rx="9" fill="#071D38"/>
+                            <path d="M23 30C24 27.5 27.5 27.5 28.5 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M35.5 30C36.5 27.5 40 27.5 41 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M29 35.5C30.5 37.5 33.5 37.5 35 35.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="helpai-wordmark">Help<span>AI</span></span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    {% block ticker %}{% endblock %}
+    {% block hero %}{% endblock %}
+
+    <main id="main-content" class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Official Government Style Footer -->
+    <footer class="gov-footer">
+        <div class="tricolor-strip" aria-hidden="true">
+            <div class="strip-saffron"></div>
+            <div class="strip-white"></div>
+            <div class="strip-green"></div>
+        </div>
+        <div class="footer-grid">
+            <div class="footer-col">
+                <div class="footer-brand">
+                    <div class="footer-emblem" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" width="42" height="42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="32" cy="32" r="29" stroke="#FF9933" stroke-width="2.5" fill="#FFFFFF"/>
+                            <circle cx="32" cy="32" r="21" stroke="#0B2C52" stroke-width="1.5" stroke-dasharray="3 3"/>
+                            <path d="M32 13L35 21H43L36.5 26L39 34L32 29L25 34L27.5 26L21 21H29L32 13Z" fill="#0B2C52"/>
+                            <rect x="20" y="38" width="24" height="4" rx="2" fill="#138808"/>
+                            <rect x="17" y="44" width="30" height="4" rx="2" fill="#0B2C52"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="footer-kicker">{{ site_settings.portal_kicker|default:"NATIONAL SCHEME PORTAL" }}</span>
+                        <h4>{{ site_settings.site_name|default:"Policy Connect" }}</h4>
+                        <span class="footer-sub">One Nation, One Policy Platform</span>
+                    </div>
+                </div>
+                <p class="footer-desc">
+                    {{ site_settings.footer_about|default:"A centralised citizen portal to discover verified Central and State Government welfare schemes, check eligibility, and navigate directly to official .gov.in portals." }}
+                </p>
+                <div class="footer-verified">
+                    <i class="fa-solid fa-shield-halved"></i> 100% Verified Official Government Links
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h5>Quick Navigation</h5>
+                <ul>
+                    <li><a href="{% url 'index' %}"><i class="fa-solid fa-angle-right"></i> Home</a></li>
+                    <li><a href="{% url 'index' %}#categories"><i class="fa-solid fa-angle-right"></i> Browse Sectors</a></li>
+                    <li><a href="{% url 'index' %}#about"><i class="fa-solid fa-angle-right"></i> About Policy Connect</a></li>
+                    <li><a href="javascript:void(0)" onclick="openGlobalSearch()"><i class="fa-solid fa-angle-right"></i> Search All Schemes</a></li>
+                    <li><a href="/admin/"><i class="fa-solid fa-angle-right"></i> Admin Panel</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h5>National e-Governance Portals</h5>
+                <ul>
+                    <li><a href="https://www.india.gov.in/" target="_blank" rel="noopener noreferrer">National Portal of India (india.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+                    <li><a href="https://www.myscheme.gov.in/" target="_blank" rel="noopener noreferrer">MyScheme Portal (myscheme.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+                    <li><a href="https://www.digilocker.gov.in/" target="_blank" rel="noopener noreferrer">DigiLocker (digilocker.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+                    <li><a href="https://web.umang.gov.in/" target="_blank" rel="noopener noreferrer">UMANG Portal (web.umang.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+                    <li><a href="https://mp.gov.in/" target="_blank" rel="noopener noreferrer">MP State Portal (mp.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h5>Portal Credits</h5>
+                <p><strong>{{ site_settings.footer_credits_title|default:"Developed by: Rahul Charmkar & Team" }}</strong></p>
+                <p>{{ site_settings.footer_credits_details|default:"Sagar Institute of Science & Technology (SISTec), Bhopal | Dept. of CSE — Artificial Intelligence & Data Science | Coordinator: Prof. Ruchi Jain" }}</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>{{ site_settings.footer_copyright|default:"© 2026 Policy Connect — Citizen Welfare & Scheme Discovery Portal. All scheme applications redirect to their respective official government websites." }}</span>
+        </div>
+    </footer>
+
+    <!-- Global Scheme Search Modal -->
+    <div class="modal" id="globalSearchModal" onclick="if(event.target===this) closeModal('globalSearchModal')">
+        <div class="modal-box" style="max-width:720px;">
+            <button type="button" class="close-btn" onclick="closeModal('globalSearchModal')">&times;</button>
+            <h3 style="color:var(--primary); margin-bottom:6px;">
+                <i class="fa-solid fa-magnifying-glass"></i> Search Schemes Across All Sectors
+            </h3>
+            <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
+                Search any Central or State scheme by name, ministry, or benefit and open its official portal directly.
+            </p>
+            <div class="global-search-bar">
+                <input type="text" id="globalSearchInput" class="search-input" placeholder="Type scheme name, ministry, or keyword (e.g. Kisan, Scholarship, Ayushman)..." oninput="runGlobalSearch()">
+                <select id="globalSearchCategory" class="global-cat-select" onchange="runGlobalSearch()">
+                    <option value="all">All Sectors</option>
+                    <option value="agriculture-rural-environment">Agriculture &amp; Rural</option>
+                    <option value="business-self-employed">Business &amp; Self-Employed</option>
+                    <option value="citizenship-visa-passports">Citizenship &amp; Passports</option>
+                    <option value="benefits-social-development">Social Development</option>
+                    <option value="driving-transport">Driving &amp; Transport</option>
+                    <option value="education-learning">Education &amp; Learning</option>
+                    <option value="defence-foreign-affairs">Defence &amp; Foreign</option>
+                    <option value="health-wellness">Health &amp; Wellness</option>
+                    <option value="governance-planning">Governance &amp; Planning</option>
+                </select>
+            </div>
+            <div id="globalSearchStatus" style="font-size:0.82rem; color:var(--text-muted); margin:10px 0;"></div>
+            <div id="globalSearchResults" class="global-search-results"></div>
+        </div>
+    </div>
+
+    <!-- HelpAI Scheme Assistant Popup -->
+    <div class="chatbot-panel" id="chatbotPanel" aria-label="HelpAI Scheme Assistant">
+        <div class="chatbot-header">
+            <div class="chatbot-title">
+                <span class="helpai-mascot-lg" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="32" y1="6" x2="32" y2="14" stroke="#0066FF" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="32" cy="6" r="4" fill="#0066FF"/>
+                        <path d="M16 14H48C54.6 14 60 19.4 60 26V38C60 44.6 54.6 50 48 50H26L15 58V48.5C11.9 46.4 10 42.9 10 38V26C10 19.4 15.4 14 22 14" stroke="#0066FF" stroke-width="4.5" stroke-linejoin="round" fill="#FFFFFF"/>
+                        <rect x="17" y="21" width="30" height="21" rx="9" fill="#071D38"/>
+                        <path d="M23 30C24 27.5 27.5 27.5 28.5 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M35.5 30C36.5 27.5 40 27.5 41 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M29 35.5C30.5 37.5 33.5 37.5 35 35.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <div>
+                    <strong>Help<span style="color:#60A5FA;">AI</span></strong>
+                    <span>Ask Me Anything &bull; Scheme Helpdesk</span>
+                </div>
+            </div>
+            <button type="button" class="chatbot-close" onclick="toggleChatbot()" aria-label="Close HelpAI">&times;</button>
+        </div>
+
+        <div class="chatbot-quick-chips">
+            <button type="button" onclick="askChatbotQuick('PM-KISAN eligibility')">PM-KISAN</button>
+            <button type="button" onclick="askChatbotQuick('Ladli Behna documents')">Ladli Behna</button>
+            <button type="button" onclick="askChatbotQuick('Ayushman Bharat benefits')">Ayushman</button>
+            <button type="button" onclick="askChatbotQuick('Student scholarship')">Scholarship</button>
+        </div>
+
+        <div class="chatbot-messages" id="chatbotMessages">
+            <div class="chat-msg bot">
+                Namaste! I am <strong>Policy Connect Sahayak</strong>. Ask me about any government scheme's benefits, eligibility, required documents, or how to apply.
+            </div>
+        </div>
+
+        <form class="chatbot-input-row" onsubmit="sendChatbotMessage(event)">
+            <input type="text" id="chatbotInput" placeholder="Ask about any scheme..." autocomplete="off">
+            <button type="submit" class="btn btn-primary btn-sm" aria-label="Send message">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </form>
+    </div>
+
+    <script src="{% static 'js/app.js' %}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
