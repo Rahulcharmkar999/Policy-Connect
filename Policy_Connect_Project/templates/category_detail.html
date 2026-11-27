@@ -1,16 +1,16 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ category.name }} Schemes — Policy Connect{% endblock %}
+{% block title %}{{ category.name }} {{ t.schemes_count_label }} — {{ site_settings.site_name|default:"Policy Connect" }}{% endblock %}
 
 {% block nav_extra %}
 <a class="btn btn-outline btn-sm" href="{% url 'index' %}">
-    <i class="fa-solid fa-arrow-left"></i> All Sectors
+    <i class="fa-solid fa-arrow-left"></i> {{ t.nav_all_sectors }}
 </a>
 {% endblock %}
 
 {% block content %}
     <div class="breadcrumb">
-        <a href="{% url 'index' %}"><i class="fa-solid fa-house"></i> Home</a>
+        <a href="{% url 'index' %}"><i class="fa-solid fa-house"></i> {{ t.nav_home }}</a>
         <span>/</span>
         <span>{{ category.name }}</span>
     </div>
@@ -21,34 +21,34 @@
                 <div class="cat-icon cat-icon-lg"><i class="fa-solid {{ category.icon }}"></i></div>
                 <div>
                     <div class="badge-row" style="margin-bottom:6px;">
-                        <span class="badge badge-important"><i class="fa-solid fa-star"></i> IMPORTANT SECTOR</span>
-                        <span class="badge badge-update"><i class="fa-solid fa-bolt"></i> LATEST SCHEMES</span>
+                        <span class="badge badge-important"><i class="fa-solid fa-star"></i> {{ t.important_sector }}</span>
+                        <span class="badge badge-update"><i class="fa-solid fa-bolt"></i> {{ t.latest_schemes }}</span>
                     </div>
                     <h1 class="explorer-heading" style="margin-bottom:4px;">{{ category.name }}</h1>
                     <p class="explorer-status" style="margin-bottom:0;">
-                        Showing <strong>{{ schemes|length }}</strong> verified latest &amp; important scheme{{ schemes|length|pluralize }}
-                        <span style="color:#64748b;">({{ category.total_count }} total indexed)</span>
+                        {{ t.showing_verified }} <strong>{{ schemes|length }}</strong> {{ t.verified_latest_important }}
+                        <span style="color:#64748b;">({{ category.total_count }} {{ t.total_indexed }})</span>
                     </p>
                 </div>
             </div>
 
             <div class="detail-top-actions">
                 <a href="{{ primary_official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-accent">
-                    <i class="fa-solid fa-globe"></i> Official Website <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    <i class="fa-solid fa-globe"></i> {{ t.official_website }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </a>
                 <div class="dropdown-wrap">
                     <button type="button" class="btn btn-primary" onclick="toggleSchemeDropdown('catCardOtherSchemes', event)">
-                        Other Schemes <i class="fa-solid fa-chevron-down"></i>
+                        {{ t.other_schemes }} <i class="fa-solid fa-chevron-down"></i>
                     </button>
                     <div class="dropdown-menu" id="catCardOtherSchemes">
-                        <div class="dropdown-header">Other Official Government Schemes</div>
+                        <div class="dropdown-header">{{ t.other_official_schemes }}</div>
                         {% for other in other_schemes %}
                         <div class="dropdown-item-row">
                             <a href="{% url 'scheme_detail' other.id %}" class="dropdown-item-title">
-                                {% if other.is_new_update %}<span class="dot-live" title="Latest & Important"></span>{% endif %}
+                                {% if other.is_new_update %}<span class="dot-live" title="{{ t.latest }}"></span>{% endif %}
                                 <span>{{ other.title }}</span>
                             </a>
-                            <a href="{{ other.official_url }}" target="_blank" rel="noopener noreferrer" class="dropdown-ext-btn" title="Open Official Website">
+                            <a href="{{ other.official_url }}" target="_blank" rel="noopener noreferrer" class="dropdown-ext-btn" title="{{ t.open_official_website }}">
                                 <i class="fa-solid fa-arrow-up-right-from-square"></i>
                             </a>
                         </div>
@@ -59,12 +59,12 @@
         </div>
 
         <div class="search-row" style="margin-top:18px; margin-bottom:0;">
-            <input type="text" id="categorySearchInput" class="search-input" placeholder="Search schemes in {{ category.name }} (by name, ministry, or benefit)..." oninput="filterCategorySchemes()">
+            <input type="text" id="categorySearchInput" class="search-input" placeholder="{{ t.search_in_cat_placeholder }}" oninput="filterCategorySchemes()">
             <button type="button" class="search-btn" onclick="filterCategorySchemes()">
-                <i class="fa-solid fa-magnifying-glass"></i> Search
+                <i class="fa-solid fa-magnifying-glass"></i> {{ t.search_btn }}
             </button>
             <button type="button" id="categoryClearBtn" class="btn btn-outline" onclick="clearCategorySearch()" style="display:none;">
-                Clear
+                {{ t.clear_btn }}
             </button>
         </div>
 
@@ -75,8 +75,8 @@
                     <div class="badge-row">
                         <span class="badge {% if scheme.level == 'Central' %}badge-central{% else %}badge-state{% endif %}">{{ scheme.get_level_display }}</span>
                         <span class="badge badge-group">{{ scheme.get_target_group_display }}</span>
-                        <span class="badge badge-important"><i class="fa-solid fa-star"></i> IMPORTANT</span>
-                        <span class="badge badge-update"><i class="fa-solid fa-bolt"></i> {% if scheme.is_new_update %}LATEST UPDATE{% else %}LATEST{% endif %}</span>
+                        <span class="badge badge-important"><i class="fa-solid fa-star"></i> {{ t.important }}</span>
+                        <span class="badge badge-update"><i class="fa-solid fa-bolt"></i> {% if scheme.is_new_update %}{{ t.latest_update }}{% else %}{{ t.latest }}{% endif %}</span>
                     </div>
                     <h3>
                         <a href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer" class="scheme-title-link">
@@ -92,20 +92,20 @@
                 <div class="card-footer">
                     <span class="card-date"><i class="fa-regular fa-calendar-check"></i> {{ scheme.updated_at|date:"d M Y" }}</span>
                     <div class="card-actions">
-                        <a class="btn btn-outline btn-sm" href="{% url 'scheme_detail' scheme.id %}">Details</a>
+                        <a class="btn btn-outline btn-sm" href="{% url 'scheme_detail' scheme.id %}">{{ t.details }}</a>
                         <a class="btn btn-primary btn-sm" href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer">
-                            Official Website <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            {{ t.official_website }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </div>
                 </div>
             </article>
             {% empty %}
             <div class="empty-state">
-                No schemes are currently available in this category.
+                {{ t.no_schemes_in_cat }}
             </div>
             {% endfor %}
             <div id="categoryNoMatch" class="empty-state" style="display:none;">
-                No matching schemes found for your search in <strong>{{ category.name }}</strong>.
+                {{ t.no_matching_in_cat }}
             </div>
         </div>
     </section>
@@ -114,11 +114,11 @@
     <section class="explorer-panel">
         <div class="explorer-top">
             <div>
-                <h2 class="explorer-heading"><i class="fa-solid fa-bolt" style="color:var(--accent);"></i> Latest &amp; Important Government Schemes</h2>
-                <p class="explorer-status">Active high-priority Central &amp; State welfare schemes in <strong>{{ category.name }}</strong></p>
+                <h2 class="explorer-heading"><i class="fa-solid fa-bolt" style="color:var(--accent);"></i> {{ t.latest_important_title }}</h2>
+                <p class="explorer-status">{{ t.active_high_priority }} <strong>{{ category.name }}</strong></p>
             </div>
             <button type="button" class="btn btn-outline btn-sm" onclick="showAllCategorySchemes()">
-                View All Schemes <i class="fa-solid fa-arrow-right"></i>
+                {{ t.view_all_schemes }} <i class="fa-solid fa-arrow-right"></i>
             </button>
         </div>
 
@@ -128,8 +128,8 @@
                 <div>
                     <div class="badge-row">
                         <span class="badge {% if item.level == 'Central' %}badge-central{% else %}badge-state{% endif %}">{{ item.get_level_display }}</span>
-                        <span class="badge badge-important"><i class="fa-solid fa-star"></i> IMPORTANT</span>
-                        <span class="badge badge-update"><i class="fa-solid fa-bell"></i> LATEST</span>
+                        <span class="badge badge-important"><i class="fa-solid fa-star"></i> {{ t.important }}</span>
+                        <span class="badge badge-update"><i class="fa-solid fa-bell"></i> {{ t.latest }}</span>
                     </div>
                     <h3>
                         <a href="{{ item.official_url }}" target="_blank" rel="noopener noreferrer" class="scheme-title-link">
@@ -145,9 +145,9 @@
                 <div class="card-footer">
                     <span class="card-date"><i class="fa-regular fa-calendar-check"></i> {{ item.updated_at|date:"d M Y" }}</span>
                     <div class="card-actions">
-                        <a class="btn btn-outline btn-sm" href="{% url 'scheme_detail' item.id %}">Details</a>
+                        <a class="btn btn-outline btn-sm" href="{% url 'scheme_detail' item.id %}">{{ t.details }}</a>
                         <a class="btn btn-primary btn-sm" href="{{ item.official_url }}" target="_blank" rel="noopener noreferrer">
-                            Official Website <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            {{ t.official_website }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </div>
                 </div>

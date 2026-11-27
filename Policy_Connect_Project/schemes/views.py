@@ -4,6 +4,16 @@ from django.http import JsonResponse
 from django.db.models import Q, Sum
 from django.views.decorators.csrf import csrf_exempt
 from .models import Category, Scheme, Subscriber, HeroSlide, SiteSettings
+from .i18n import (
+    SUPPORTED_CODES,
+    DEFAULT_LANGUAGE,
+    get_request_language,
+    localize_category,
+    localize_scheme,
+    localize_hero_slides,
+    get_chatbot_strings,
+    get_subscribe_strings,
+)
 
 
 def seed_initial_data():
@@ -387,10 +397,15 @@ def index(request):
     seed_initial_data()
     seed_hero_slides()
     SiteSettings.get_solo()
-    categories = Category.objects.all().order_by('id')
-    total_schemes = categories.aggregate(total=Sum('total_count'))['total'] or 0
-    latest_updates = Scheme.objects.filter(is_new_update=True).select_related('category')
-    hero_slides = HeroSlide.objects.filter(is_active=True)
+    lang = get_request_language(request)
+    raw_categories = Category.objects.all().order_by('id')
+    total_schemes = raw_categories.aggregate(total=Sum('total_count'))['total'] or 0
+    categories = [localize_category(c, lang) for c in raw_categories]
+    latest_updates = [
+        localize_scheme(s, lang)
+        for s in Scheme.objects.filter(is_new_update=True).select_related('category')
+    ]
+    hero_slides = localize_hero_slides(HeroSlide.objects.filter(is_active=True), lang)
     return render(request, 'index.html', {
         'categories': categories,
         'total_schemes': total_schemes,
@@ -401,43 +416,67 @@ def index(request):
 
 def category_detail(request, category_slug):
     seed_initial_data()
-    category = get_object_or_404(Category, slug=category_slug)
-    schemes = category.schemes.order_by('-is_new_update', '-updated_at')
-    primary_scheme = schemes.first()
+    lang = get_request_language(request)
+    raw_category = get_object_or_404(Category, slug=category_slug)
+    raw_schemes = raw_category.schemes.order_by('-is_new_update', '-updated_at')
+    primary_scheme = raw_schemes.first()
     primary_official_url = primary_scheme.official_url if primary_scheme else 'https://www.myscheme.gov.in/'
-    other_schemes = (
-        Scheme.objects.exclude(category=category)
+    raw_other_schemes = (
+        Scheme.objects.exclude(category=raw_category)
         .select_related('category')
         .order_by('-is_new_update', 'title')
     )
-    latest_important_schemes = schemes.filter(is_new_update=True)
-    if not latest_important_schemes.exists():
-        latest_important_schemes = schemes[:2]
+    raw_latest_important = raw_schemes.filter(is_new_update=True)
+    if not raw_latest_important.exists():
+        raw_latest_important = raw_schemes[:2]
     return render(request, 'category_detail.html', {
-        'category': category,
-        'schemes': schemes,
+        'category': localize_category(raw_category, lang),
+        'schemes': [localize_scheme(s, lang) for s in raw_schemes],
         'primary_official_url': primary_official_url,
-        'other_schemes': other_schemes,
-        'latest_important_schemes': latest_important_schemes,
+        'other_schemes': [localize_scheme(s, lang) for s in raw_other_schemes],
+        'latest_important_schemes': [localize_scheme(s, lang) for s in raw_latest_important],
     })
 
 
 def scheme_detail(request, scheme_id):
     seed_initial_data()
-    scheme = get_object_or_404(Scheme.objects.select_related('category'), pk=scheme_id)
-    other_schemes = (
-        Scheme.objects.exclude(pk=scheme.id)
+    lang = get_request_language(request)
+    raw_scheme = get_object_or_404(Scheme.objects.select_related('category'), pk=scheme_id)
+    raw_other_schemes = (
+        Scheme.objects.exclude(pk=raw_scheme.id)
         .select_related('category')
         .order_by('-is_new_update', 'title')
     )
     return render(request, 'scheme_detail.html', {
-        'scheme': scheme,
-        'other_schemes': other_schemes,
+        'scheme': localize_scheme(raw_scheme, lang),
+        'other_schemes': [localize_scheme(s, lang) for s in raw_other_schemes],
     })
+
+
+@csrf_exempt
+def api_set_language(request):
+    lang = DEFAULT_LANGUAGE
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            lang = (data.get('lang') or DEFAULT_LANGUAGE).strip()
+        except Exception:
+            lang = DEFAULT_LANGUAGE
+    else:
+        lang = (request.GET.get('lang') or DEFAULT_LANGUAGE).strip()
+
+    if lang not in SUPPORTED_CODES:
+        lang = DEFAULT_LANGUAGE
+
+    request.session['pc_lang'] = lang
+    resp = JsonResponse({'status': 'ok', 'lang': lang})
+    resp.set_cookie('pc_lang', lang, max_age=365 * 24 * 60 * 60, samesite='Lax')
+    return resp
 
 
 def api_schemes(request):
     seed_initial_data()
+    lang = get_request_language(request)
     category_slug = request.GET.get('category', '').strip()
     query = request.GET.get('q', '').strip()
     target_group = request.GET.get('group', '').strip()
@@ -451,22 +490,15 @@ def api_schemes(request):
     if category_slug and category_slug != 'all':
         try:
             cat = Category.objects.get(slug=category_slug)
+            loc_cat = localize_category(cat, lang)
             category_info = {
-                'name': cat.name,
+                'name': loc_cat.name,
                 'slug': cat.slug,
                 'total_count': cat.total_count,
             }
             qs = qs.filter(category=cat)
         except Category.DoesNotExist:
             qs = qs.none()
-
-    if query:
-        qs = qs.filter(
-            Q(title__icontains=query) |
-            Q(ministry__icontains=query) |
-            Q(benefits__icontains=query) |
-            Q(eligibility__icontains=query)
-        )
 
     if target_group and target_group != 'All':
         qs = qs.filter(Q(target_group=target_group) | Q(target_group='All'))
@@ -481,22 +513,32 @@ def api_schemes(request):
         qs = qs.filter(is_new_update=True)
 
     results = []
+    q_lower = query.lower()
     for s in qs:
+        loc_s = localize_scheme(s, lang)
+        if q_lower:
+            haystack = ' '.join([
+                s.title, s.ministry, s.benefits, s.eligibility,
+                loc_s.title, loc_s.ministry, loc_s.benefits, loc_s.eligibility,
+            ]).lower()
+            if q_lower not in haystack:
+                continue
         results.append({
             'id': s.id,
-            'title': s.title,
-            'category': s.category.name,
-            'ministry': s.ministry,
-            'level': s.level,
-            'target_group': s.target_group,
+            'title': loc_s.title,
+            'category': loc_s.category.name,
+            'ministry': loc_s.ministry,
+            'level': loc_s.level_display,
+            'is_central': 'Central' in s.level,
+            'target_group': loc_s.target_group_display,
             'max_income': s.max_income,
-            'benefits': s.benefits,
-            'eligibility': s.eligibility,
-            'documents': s.documents,
-            'apply_procedure': s.apply_procedure,
+            'benefits': loc_s.benefits,
+            'eligibility': loc_s.eligibility,
+            'documents': loc_s.documents,
+            'apply_procedure': loc_s.apply_procedure,
             'official_url': s.official_url,
             'is_new_update': s.is_new_update,
-            'update_note': s.update_note,
+            'update_note': loc_s.update_note,
             'updated_at': s.updated_at.strftime('%d %b %Y'),
         })
 
@@ -509,15 +551,17 @@ def api_schemes(request):
 
 @csrf_exempt
 def api_subscribe(request):
+    lang = get_request_language(request)
+    sub_str = get_subscribe_strings(lang)
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
             email = data.get('email', '').strip()
             pref = data.get('category', 'All').strip()
             if not email or '@' not in email:
-                return JsonResponse({'status': 'error', 'message': 'Please enter a valid email address.'}, status=400)
+                return JsonResponse({'status': 'error', 'message': sub_str['invalid_email']}, status=400)
             Subscriber.objects.get_or_create(email=email, defaults={'preferred_category': pref})
-            return JsonResponse({'status': 'ok', 'message': f'Subscribed {email} for real-time policy alerts!'})
+            return JsonResponse({'status': 'ok', 'message': sub_str['success'].format(email=email)})
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
     return JsonResponse({'status': 'error', 'message': 'Invalid method'}, status=405)
@@ -526,6 +570,8 @@ def api_subscribe(request):
 @csrf_exempt
 def api_chatbot(request):
     seed_initial_data()
+    lang = get_request_language(request)
+    bot_str = get_chatbot_strings(lang)
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
@@ -537,15 +583,15 @@ def api_chatbot(request):
 
     if not msg:
         return JsonResponse({
-            'reply': 'Namaste! Ask me about any scheme — for example: benefits, eligibility, required documents, or how to apply.',
+            'reply': bot_str['empty'],
             'schemes': [],
         })
 
     low = msg.lower()
-    greetings = {'hi', 'hello', 'hey', 'namaste', 'hii', 'help'}
+    greetings = {'hi', 'hello', 'hey', 'namaste', 'hii', 'help', 'नमस्ते', 'नमस्कार', 'வணக்கம்', 'నమస్తే'}
     if low in greetings or low.startswith('hi ') or low.startswith('hello '):
         return JsonResponse({
-            'reply': 'Namaste! I am Policy Connect Sahayak. Ask me about any government scheme (like PM-KISAN, Ladli Behna, Ayushman Bharat, NSP Scholarship, or MUDRA Loan), or ask for schemes for Farmers, Students, Women, or Entrepreneurs.',
+            'reply': bot_str['greeting'],
             'schemes': [],
         })
 
@@ -575,6 +621,14 @@ def api_chatbot(request):
         'old': 'senior citizen',
         'ghar': 'awas',
         'house': 'awas',
+        'पीएम-किसान': 'pm-kisan',
+        'किसान': 'farmer',
+        'लाड़ली': 'ladli',
+        'आयुष्मान': 'ayushman',
+        'छात्रवृत्ति': 'scholarship',
+        'पात्रता': 'eligibility',
+        'दस्तावेज़': 'documents',
+        'लाभ': 'benefits',
     }
 
     tokens = []
@@ -588,13 +642,15 @@ def api_chatbot(request):
     if tokens:
         scored = []
         for s in qs:
+            loc_s = localize_scheme(s, lang)
             haystack = ' '.join([
                 s.title, s.ministry, s.category.name, s.target_group,
-                s.level, s.benefits, s.eligibility, s.documents
+                s.level, s.benefits, s.eligibility, s.documents,
+                loc_s.title, loc_s.ministry, loc_s.benefits, loc_s.eligibility,
             ]).lower()
             score = 0
             for t in tokens:
-                if t in s.title.lower():
+                if t in s.title.lower() or t in loc_s.title.lower():
                     score += 4
                 elif t in s.target_group.lower() or t in s.category.name.lower():
                     score += 3
@@ -607,27 +663,32 @@ def api_chatbot(request):
 
     if not matched:
         return JsonResponse({
-            'reply': 'I could not find an exact match for that query. Try asking by scheme name (e.g., "PM-KISAN", "Ayushman Bharat", "Ladli Behna", "MUDRA") or beneficiary group ("Farmer", "Student", "Woman").',
+            'reply': bot_str['not_found'],
             'schemes': [],
         })
 
-    top = matched[0]
-    if any(k in low for k in ['doc', 'paper', 'kagaz', 'certificate']):
-        reply = f"For {top.title}, required documents are: {top.documents}"
-    elif any(k in low for k in ['eligib', 'criteria', 'income', 'age', 'who', 'patra']):
-        reply = f"{top.title} eligibility: {top.eligibility} (Annual income ceiling: Rs. {top.max_income:,}/year)."
-    elif any(k in low for k in ['apply', 'procedure', 'step', 'kaise', 'register']):
+    top = localize_scheme(matched[0], lang)
+    if any(k in low for k in ['doc', 'paper', 'kagaz', 'certificate', 'दस्तावेज़', 'कागदपत्रे', 'ஆவணங்கள்', 'పత్రాలు']):
+        reply = bot_str['docs_reply'].format(title=top.title, documents=top.documents)
+    elif any(k in low for k in ['eligib', 'criteria', 'income', 'age', 'who', 'patra', 'पात्रता', 'தகுதி', 'అర్హత']):
+        reply = bot_str['elig_reply'].format(title=top.title, eligibility=top.eligibility, income=top.max_income)
+    elif any(k in low for k in ['apply', 'procedure', 'step', 'kaise', 'register', 'आवेदन', 'अर्ज', 'விண்ணப்ப', 'దరఖాస్తు']):
         steps = top.apply_procedure.replace('\n', ' | ')
-        reply = f"How to apply for {top.title}: {steps}"
+        reply = bot_str['apply_reply'].format(title=top.title, steps=steps)
     else:
-        reply = f"{top.title} ({top.level}): {top.benefits} Eligibility: {top.eligibility}"
+        reply = bot_str['default_reply'].format(
+            title=top.title, level=top.level_display, benefits=top.benefits, eligibility=top.eligibility
+        )
 
-    scheme_cards = [{
-        'id': s.id,
-        'title': s.title,
-        'official_url': s.official_url,
-        'level': s.level,
-    } for s in matched]
+    scheme_cards = []
+    for s in matched:
+        ls = localize_scheme(s, lang)
+        scheme_cards.append({
+            'id': s.id,
+            'title': ls.title,
+            'official_url': s.official_url,
+            'level': ls.level_display,
+        })
 
     return JsonResponse({
         'reply': reply,

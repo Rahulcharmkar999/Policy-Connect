@@ -1,10 +1,10 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default:'en' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Policy Connect — National Portal for Government Schemes{% endblock %}</title>
+    <title>{% block title %}{{ t.site_title }}{% endblock %}</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     {% block extra_head %}{% endblock %}
@@ -22,16 +22,16 @@
                 <span>{{ site_settings.topbar_text|default:"भारत सरकार | Government of India • Citizen Welfare Portal" }}</span>
             </div>
             <div class="gov-accessibility">
-                <a href="#main-content" class="skip-link">Skip to Main Content</a>
+                <a href="#main-content" class="skip-link">{{ t.skip_to_main }}</a>
                 <span class="divider">|</span>
                 <div class="font-controls" aria-label="Text Size Controls">
-                    <button type="button" onclick="setFontScale(0.9)" title="Decrease Text Size">A-</button>
-                    <button type="button" onclick="setFontScale(1)" title="Normal Text Size">A</button>
-                    <button type="button" onclick="setFontScale(1.12)" title="Increase Text Size">A+</button>
+                    <button type="button" onclick="setFontScale(0.9)" title="{{ t.decrease_text }}">A-</button>
+                    <button type="button" onclick="setFontScale(1)" title="{{ t.normal_text }}">A</button>
+                    <button type="button" onclick="setFontScale(1.12)" title="{{ t.increase_text }}">A+</button>
                 </div>
                 <span class="divider">|</span>
-                <button type="button" class="contrast-btn" onclick="toggleHighContrast()" title="Toggle High Contrast">
-                    <i class="fa-solid fa-circle-half-stroke"></i> High Contrast
+                <button type="button" class="contrast-btn" onclick="toggleHighContrast()" title="{{ t.high_contrast }}">
+                    <i class="fa-solid fa-circle-half-stroke"></i> {{ t.high_contrast }}
                 </button>
             </div>
         </div>
@@ -65,14 +65,14 @@
             </a>
 
             <nav class="nav-links" aria-label="Primary Navigation">
-                <a href="{% url 'index' %}" class="nav-link"><i class="fa-solid fa-house"></i> Home</a>
-                <a href="{% url 'index' %}#categories" class="nav-link"><i class="fa-solid fa-layer-group"></i> Sectors</a>
-                <a href="{% url 'index' %}#about" class="nav-link"><i class="fa-solid fa-circle-info"></i> About</a>
-                <button type="button" class="nav-search-icon-btn" onclick="openGlobalSearch()" title="Search Schemes Across All Sectors" aria-label="Search Schemes">
+                <a href="{% url 'index' %}" class="nav-link"><i class="fa-solid fa-house"></i> {{ t.nav_home }}</a>
+                <a href="{% url 'index' %}#categories" class="nav-link"><i class="fa-solid fa-layer-group"></i> {{ t.nav_sectors }}</a>
+                <a href="{% url 'index' %}#about" class="nav-link"><i class="fa-solid fa-circle-info"></i> {{ t.nav_about }}</a>
+                <button type="button" class="nav-search-icon-btn" onclick="openGlobalSearch()" title="{{ t.nav_search_title }}" aria-label="{{ t.nav_search_title }}">
                     <i class="fa-solid fa-magnifying-glass"></i>
                 </button>
                 {% block nav_extra %}{% endblock %}
-                <button type="button" class="nav-helpai-btn" onclick="toggleChatbot()" title="HelpAI — Ask Me Anything">
+                <button type="button" class="nav-helpai-btn" onclick="toggleChatbot()" title="HelpAI — {{ t.helpai_subtitle }}">
                     <span class="helpai-mascot" aria-hidden="true">
                         <svg viewBox="0 0 64 64" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <line x1="32" y1="6" x2="32" y2="14" stroke="#0066FF" stroke-width="4" stroke-linecap="round"/>
@@ -86,6 +86,29 @@
                     </span>
                     <span class="helpai-wordmark">Help<span>AI</span></span>
                 </button>
+
+                <!-- Top-Right Language Switcher -->
+                <div class="lang-switcher-wrap">
+                    <button type="button" class="nav-lang-btn" id="langSwitcherBtn" onclick="toggleSchemeDropdown('langDropdownMenu', event)" title="{{ t.nav_select_language }}" aria-label="{{ t.nav_select_language }}">
+                        <i class="fa-solid fa-language"></i>
+                        <span class="lang-code-badge">{{ current_lang_meta.native }}</span>
+                        <i class="fa-solid fa-chevron-down lang-caret"></i>
+                    </button>
+                    <div class="dropdown-menu lang-dropdown-menu" id="langDropdownMenu">
+                        <div class="dropdown-header"><i class="fa-solid fa-globe"></i> {{ t.nav_select_language }}</div>
+                        {% for lang_item in supported_languages %}
+                        <button type="button" class="lang-option-btn {% if lang_item.code == current_lang %}active{% endif %}" onclick="setAppLanguage('{{ lang_item.code }}')">
+                            <span class="lang-opt-main">
+                                <strong>{{ lang_item.native }}</strong>
+                                <small>{{ lang_item.name }}</small>
+                            </span>
+                            {% if lang_item.code == current_lang %}
+                            <i class="fa-solid fa-check lang-check"></i>
+                            {% endif %}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
             </nav>
         </div>
     </header>
@@ -119,30 +142,30 @@
                     <div>
                         <span class="footer-kicker">{{ site_settings.portal_kicker|default:"NATIONAL SCHEME PORTAL" }}</span>
                         <h4>{{ site_settings.site_name|default:"Policy Connect" }}</h4>
-                        <span class="footer-sub">One Nation, One Policy Platform</span>
+                        <span class="footer-sub">{{ t.footer_sub }}</span>
                     </div>
                 </div>
                 <p class="footer-desc">
                     {{ site_settings.footer_about|default:"A centralised citizen portal to discover verified Central and State Government welfare schemes, check eligibility, and navigate directly to official .gov.in portals." }}
                 </p>
                 <div class="footer-verified">
-                    <i class="fa-solid fa-shield-halved"></i> 100% Verified Official Government Links
+                    <i class="fa-solid fa-shield-halved"></i> {{ t.footer_verified }}
                 </div>
             </div>
 
             <div class="footer-col">
-                <h5>Quick Navigation</h5>
+                <h5>{{ t.footer_quick_nav }}</h5>
                 <ul>
-                    <li><a href="{% url 'index' %}"><i class="fa-solid fa-angle-right"></i> Home</a></li>
-                    <li><a href="{% url 'index' %}#categories"><i class="fa-solid fa-angle-right"></i> Browse Sectors</a></li>
-                    <li><a href="{% url 'index' %}#about"><i class="fa-solid fa-angle-right"></i> About Policy Connect</a></li>
-                    <li><a href="javascript:void(0)" onclick="openGlobalSearch()"><i class="fa-solid fa-angle-right"></i> Search All Schemes</a></li>
-                    <li><a href="/admin/"><i class="fa-solid fa-angle-right"></i> Admin Panel</a></li>
+                    <li><a href="{% url 'index' %}"><i class="fa-solid fa-angle-right"></i> {{ t.nav_home }}</a></li>
+                    <li><a href="{% url 'index' %}#categories"><i class="fa-solid fa-angle-right"></i> {{ t.footer_browse_sectors }}</a></li>
+                    <li><a href="{% url 'index' %}#about"><i class="fa-solid fa-angle-right"></i> {{ t.footer_about }}</a></li>
+                    <li><a href="javascript:void(0)" onclick="openGlobalSearch()"><i class="fa-solid fa-angle-right"></i> {{ t.footer_search_all }}</a></li>
+                    <li><a href="/admin/"><i class="fa-solid fa-angle-right"></i> {{ t.footer_admin }}</a></li>
                 </ul>
             </div>
 
             <div class="footer-col">
-                <h5>National e-Governance Portals</h5>
+                <h5>{{ t.footer_gov_portals }}</h5>
                 <ul>
                     <li><a href="https://www.india.gov.in/" target="_blank" rel="noopener noreferrer">National Portal of India (india.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
                     <li><a href="https://www.myscheme.gov.in/" target="_blank" rel="noopener noreferrer">MyScheme Portal (myscheme.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
@@ -153,7 +176,7 @@
             </div>
 
             <div class="footer-col">
-                <h5>Portal Credits</h5>
+                <h5>{{ t.footer_credits }}</h5>
                 <p><strong>{{ site_settings.footer_credits_title|default:"Developed by: Rahul Charmkar & Team" }}</strong></p>
                 <p>{{ site_settings.footer_credits_details|default:"Sagar Institute of Science & Technology (SISTec), Bhopal | Dept. of CSE — Artificial Intelligence & Data Science | Coordinator: Prof. Ruchi Jain" }}</p>
             </div>
@@ -168,24 +191,18 @@
         <div class="modal-box" style="max-width:720px;">
             <button type="button" class="close-btn" onclick="closeModal('globalSearchModal')">&times;</button>
             <h3 style="color:var(--primary); margin-bottom:6px;">
-                <i class="fa-solid fa-magnifying-glass"></i> Search Schemes Across All Sectors
+                <i class="fa-solid fa-magnifying-glass"></i> {{ t.search_modal_title }}
             </h3>
             <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
-                Search any Central or State scheme by name, ministry, or benefit and open its official portal directly.
+                {{ t.search_modal_desc }}
             </p>
             <div class="global-search-bar">
-                <input type="text" id="globalSearchInput" class="search-input" placeholder="Type scheme name, ministry, or keyword (e.g. Kisan, Scholarship, Ayushman)..." oninput="runGlobalSearch()">
+                <input type="text" id="globalSearchInput" class="search-input" placeholder="{{ t.search_placeholder }}" oninput="runGlobalSearch()">
                 <select id="globalSearchCategory" class="global-cat-select" onchange="runGlobalSearch()">
-                    <option value="all">All Sectors</option>
-                    <option value="agriculture-rural-environment">Agriculture &amp; Rural</option>
-                    <option value="business-self-employed">Business &amp; Self-Employed</option>
-                    <option value="citizenship-visa-passports">Citizenship &amp; Passports</option>
-                    <option value="benefits-social-development">Social Development</option>
-                    <option value="driving-transport">Driving &amp; Transport</option>
-                    <option value="education-learning">Education &amp; Learning</option>
-                    <option value="defence-foreign-affairs">Defence &amp; Foreign</option>
-                    <option value="health-wellness">Health &amp; Wellness</option>
-                    <option value="governance-planning">Governance &amp; Planning</option>
+                    <option value="all">{{ t.all_sectors }}</option>
+                    {% for cat in nav_categories %}
+                    <option value="{{ cat.slug }}">{{ cat.name }}</option>
+                    {% endfor %}
                 </select>
             </div>
             <div id="globalSearchStatus" style="font-size:0.82rem; color:var(--text-muted); margin:10px 0;"></div>
@@ -210,33 +227,34 @@
                 </span>
                 <div>
                     <strong>Help<span style="color:#60A5FA;">AI</span></strong>
-                    <span>Ask Me Anything &bull; Scheme Helpdesk</span>
+                    <span>{{ t.helpai_subtitle }}</span>
                 </div>
             </div>
             <button type="button" class="chatbot-close" onclick="toggleChatbot()" aria-label="Close HelpAI">&times;</button>
         </div>
 
         <div class="chatbot-quick-chips">
-            <button type="button" onclick="askChatbotQuick('PM-KISAN eligibility')">PM-KISAN</button>
-            <button type="button" onclick="askChatbotQuick('Ladli Behna documents')">Ladli Behna</button>
-            <button type="button" onclick="askChatbotQuick('Ayushman Bharat benefits')">Ayushman</button>
-            <button type="button" onclick="askChatbotQuick('Student scholarship')">Scholarship</button>
+            <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_pmkisan_q|escapejs }}')">{{ t.helpai_chip_pmkisan }}</button>
+            <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_ladli_q|escapejs }}')">{{ t.helpai_chip_ladli }}</button>
+            <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_ayushman_q|escapejs }}')">{{ t.helpai_chip_ayushman }}</button>
+            <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_scholarship_q|escapejs }}')">{{ t.helpai_chip_scholarship }}</button>
         </div>
 
         <div class="chatbot-messages" id="chatbotMessages">
             <div class="chat-msg bot">
-                Namaste! I am <strong>Policy Connect Sahayak</strong>. Ask me about any government scheme's benefits, eligibility, required documents, or how to apply.
+                {{ t.helpai_welcome }}
             </div>
         </div>
 
         <form class="chatbot-input-row" onsubmit="sendChatbotMessage(event)">
-            <input type="text" id="chatbotInput" placeholder="Ask about any scheme..." autocomplete="off">
+            <input type="text" id="chatbotInput" placeholder="{{ t.helpai_placeholder }}" autocomplete="off">
             <button type="submit" class="btn btn-primary btn-sm" aria-label="Send message">
                 <i class="fa-solid fa-paper-plane"></i>
             </button>
         </form>
     </div>
 
+    {{ t|json_script:"pc-i18n-data" }}
     <script src="{% static 'js/app.js' %}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>

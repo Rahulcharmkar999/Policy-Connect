@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Policy Connect — National Portal for Government Schemes{% endblock %}
+{% block title %}{{ t.site_title }}{% endblock %}
 
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -9,13 +9,13 @@
 
 {% block nav_extra %}
 <button type="button" class="btn btn-accent btn-sm" onclick="document.getElementById('alertModal').classList.add('open')">
-    <i class="fa-solid fa-bell"></i> Alerts ({{ latest_updates|length }})
+    <i class="fa-solid fa-bell"></i> {{ t.nav_alerts }} ({{ latest_updates|length }})
 </button>
 {% endblock %}
 
 {% block ticker %}
 <div class="ticker-bar">
-    <div class="ticker-badge"><i class="fa-solid fa-bullhorn"></i> LATEST UPDATES</div>
+    <div class="ticker-badge"><i class="fa-solid fa-bullhorn"></i> {{ t.latest_updates_badge }}</div>
     <div class="ticker-marquee">
         <div class="ticker-track">
             {% for u in latest_updates %}
@@ -53,9 +53,9 @@
                     <h2>{{ sl.title }} {% if sl.highlight_text %}<span class="slide-highlight">{{ sl.highlight_text }}</span>{% endif %}</h2>
                     <p>{{ sl.description }}</p>
                     <div class="slide-features">
-                        <div class="slide-feat"><i class="fa-solid fa-magnifying-glass"></i><span>Smart Discovery</span></div>
-                        <div class="slide-feat"><i class="fa-solid fa-globe"></i><span>Official Portals</span></div>
-                        <div class="slide-feat"><i class="fa-solid fa-bell"></i><span>Live Policy Alerts</span></div>
+                        <div class="slide-feat"><i class="fa-solid fa-magnifying-glass"></i><span>{{ t.smart_discovery }}</span></div>
+                        <div class="slide-feat"><i class="fa-solid fa-globe"></i><span>{{ t.official_portals }}</span></div>
+                        <div class="slide-feat"><i class="fa-solid fa-bell"></i><span>{{ t.live_policy_alerts }}</span></div>
                     </div>
                     <div class="slide-actions">
                         <a href="{{ sl.primary_btn_url }}" {% if 'http' in sl.primary_btn_url %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-accent">
@@ -108,19 +108,19 @@
         <div class="slider-stats-inner">
             <div class="s-stat">
                 <i class="fa-solid fa-building-columns"></i>
-                <div><strong>{{ total_schemes }}+</strong><span>Indexed Schemes</span></div>
+                <div><strong>{{ total_schemes }}+</strong><span>{{ t.indexed_schemes }}</span></div>
             </div>
             <div class="s-stat">
                 <i class="fa-solid fa-layer-group"></i>
-                <div><strong>9</strong><span>Ministry Sectors</span></div>
+                <div><strong>9</strong><span>{{ t.ministry_sectors }}</span></div>
             </div>
             <div class="s-stat">
                 <i class="fa-solid fa-bell"></i>
-                <div><strong>{{ latest_updates|length }}</strong><span>Live Updates</span></div>
+                <div><strong>{{ latest_updates|length }}</strong><span>{{ t.live_updates }}</span></div>
             </div>
             <div class="s-stat">
                 <i class="fa-solid fa-globe"></i>
-                <div><strong>100%</strong><span>Official Portals</span></div>
+                <div><strong>100%</strong><span>{{ t.official_portals }}</span></div>
             </div>
         </div>
     </div>
@@ -130,10 +130,10 @@
         <div class="popular-schemes-inner">
             <div class="popular-head">
                 <div>
-                    <h2>Popular Schemes</h2>
-                    <p>Direct access to India's most-used Central &amp; State welfare portals</p>
+                    <h2>{{ t.popular_schemes }}</h2>
+                    <p>{{ t.popular_schemes_desc }}</p>
                 </div>
-                <a href="#categories" class="btn btn-outline btn-sm">Browse Sectors <i class="fa-solid fa-arrow-right"></i></a>
+                <a href="#categories" class="btn btn-outline btn-sm">{{ t.browse_sectors_btn }} <i class="fa-solid fa-arrow-right"></i></a>
             </div>
 
             <div class="popular-carousel-wrap">
@@ -152,7 +152,7 @@
                                 <circle cx="53" cy="19" r="5" fill="#FCD34D"/>
                             </svg>
                         </div>
-                        <div class="pop-title">PM-KISAN Samman Nidhi</div>
+                        <div class="pop-title">{{ t.pop_pmkisan }}</div>
                         <span class="pop-portal">pmkisan.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                     </a>
 
@@ -164,7 +164,7 @@
                                 <path d="M33.5 27H38.5V31.5H43V36.5H38.5V41H33.5V36.5H29V31.5H33.5V27Z" fill="#FFFFFF"/>
                             </svg>
                         </div>
-                        <div class="pop-title">Ayushman Bharat (PMJAY)</div>
+                        <div class="pop-title">{{ t.pop_ayushman }}</div>
                         <span class="pop-portal">nha.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                     </a>
 
@@ -177,7 +177,7 @@
                                 <path d="M26 39C31 35 41 35 46 39" stroke="#FCD34D" stroke-width="3" stroke-linecap="round" fill="none"/>
                             </svg>
                         </div>
-                        <div class="pop-title">Ladli Behna Yojana (MP)</div>
+                        <div class="pop-title">{{ t.pop_ladli }}</div>
                         <span class="pop-portal">mp.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                     </a>
 
@@ -190,7 +190,7 @@
                                 <path d="M52 32V44" stroke="#FCD34D" stroke-width="2.5" stroke-linecap="round"/>
                             </svg>
                         </div>
-                        <div class="pop-title">National Scholarship (NSP)</div>
+                        <div class="pop-title">{{ t.pop_nsp }}</div>
                         <span class="pop-portal">scholarships.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                     </a>
 
@@ -203,7 +203,7 @@
                                 <text x="36" y="43" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">₹</text>
                             </svg>
                         </div>
-                        <div class="pop-title">PM MUDRA Loan (JanSamarth)</div>
+                        <div class="pop-title">{{ t.pop_mudra }}</div>
                         <span class="pop-portal">jansamarth.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                     </a>
 
@@ -215,7 +215,7 @@
                                 <rect x="32" y="38" width="8" height="12" rx="1" fill="#FFFFFF"/>
                             </svg>
                         </div>
-                        <div class="pop-title">PM Awas Yojana (PMAY-U)</div>
+                        <div class="pop-title">{{ t.pop_pmay }}</div>
                         <span class="pop-portal">pmaymis.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                     </a>
 
@@ -228,7 +228,7 @@
                                 <rect x="28" y="45" width="16" height="2.8" rx="1.4" fill="#FBBF24"/>
                             </svg>
                         </div>
-                        <div class="pop-title">Passport Seva Portal</div>
+                        <div class="pop-title">{{ t.pop_passport }}</div>
                         <span class="pop-portal">passportindia.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                     </a>
                 </div>
@@ -248,8 +248,8 @@
     <section id="categories" class="section-block">
         <div class="section-title">
             <div>
-                <h2><i class="fa-solid fa-layer-group"></i> Browse Schemes by Sector</h2>
-                <p class="section-subtitle">Select a sector to view verified Central &amp; State schemes and open their official portals</p>
+                <h2><i class="fa-solid fa-layer-group"></i> {{ t.browse_by_sector }}</h2>
+                <p class="section-subtitle">{{ t.browse_by_sector_desc }}</p>
             </div>
         </div>
 
@@ -327,7 +327,7 @@
                     {% endif %}
                 </div>
                 <div class="cat-title">{{ cat.name }}</div>
-                <span class="cat-pill">{{ cat.total_count }} Schemes</span>
+                <span class="cat-pill">{{ cat.total_count }} {{ t.schemes_count_label }}</span>
             </a>
             {% endfor %}
         </div>
@@ -355,11 +355,11 @@
                         <div class="about-media-body">
                             <div class="media-emblem"><i class="fa-solid fa-landmark"></i></div>
                             <h4>{{ site_settings.about_card_title|default:"One Nation, One Policy Platform" }}</h4>
-                            <p>{{ total_schemes }}+ Verified Schemes &bull; 9 Sectors</p>
+                            <p>{{ total_schemes }}+ {{ t.verified_schemes_sectors }}</p>
                             <div class="media-pills">
-                                <span><i class="fa-solid fa-circle-check"></i> Central Govt</span>
-                                <span><i class="fa-solid fa-circle-check"></i> State (MP)</span>
-                                <span><i class="fa-solid fa-circle-check"></i> Official Links</span>
+                                <span><i class="fa-solid fa-circle-check"></i> {{ t.central_govt }}</span>
+                                <span><i class="fa-solid fa-circle-check"></i> {{ t.state_mp }}</span>
+                                <span><i class="fa-solid fa-circle-check"></i> {{ t.official_links }}</span>
                             </div>
                         </div>
                     </div>
@@ -380,31 +380,31 @@
             <div class="does-grid-2x2">
                 <a href="#categories" class="does-card">
                     <div class="does-card-icon"><i class="fa-solid fa-hands-holding-circle"></i></div>
-                    <h3>All Schemes at one place</h3>
+                    <h3>{{ t.does_card1_title }}</h3>
                     <div class="does-pills">
-                        <span>Central Government</span>
-                        <span>State (MP)</span>
-                        <span>Agriculture</span>
-                        <span>Education</span>
-                        <span>Health</span>
+                        <span>{{ t.pill_central_gov }}</span>
+                        <span>{{ t.state_mp }}</span>
+                        <span>{{ t.pill_agriculture }}</span>
+                        <span>{{ t.pill_education }}</span>
+                        <span>{{ t.pill_health }}</span>
                     </div>
                 </a>
 
                 <a href="#categories" class="does-card">
                     <div class="does-card-icon"><i class="fa-solid fa-folder-open"></i></div>
-                    <h3>All Documents &amp; Eligibility</h3>
+                    <h3>{{ t.does_card2_title }}</h3>
                     <div class="does-pills">
-                        <span>Aadhaar</span>
-                        <span>Samagra ID</span>
-                        <span>Income Limit</span>
-                        <span>Bank Passbook</span>
-                        <span>Certificates</span>
+                        <span>{{ t.pill_aadhaar }}</span>
+                        <span>{{ t.pill_samagra }}</span>
+                        <span>{{ t.pill_income_limit }}</span>
+                        <span>{{ t.pill_bank_passbook }}</span>
+                        <span>{{ t.pill_certificates }}</span>
                     </div>
                 </a>
 
                 <a href="https://www.myscheme.gov.in/" target="_blank" rel="noopener noreferrer" class="does-card">
                     <div class="does-card-icon"><i class="fa-solid fa-globe"></i></div>
-                    <h3>Direct Official Portals</h3>
+                    <h3>{{ t.does_card3_title }}</h3>
                     <div class="does-pills">
                         <span>pmkisan.gov.in</span>
                         <span>scholarships.gov.in</span>
@@ -415,12 +415,12 @@
 
                 <button type="button" class="does-card" onclick="document.getElementById('alertModal').classList.add('open')">
                     <div class="does-card-icon"><i class="fa-solid fa-bell"></i></div>
-                    <h3>Live Updates &amp; Alerts</h3>
+                    <h3>{{ t.does_card4_title }}</h3>
                     <div class="does-pills">
-                        <span>e-KYC Deadlines</span>
-                        <span>New Launches</span>
-                        <span>DBT Status</span>
-                        <span>Instant Alerts</span>
+                        <span>{{ t.pill_ekyc }}</span>
+                        <span>{{ t.pill_new_launches }}</span>
+                        <span>{{ t.pill_dbt }}</span>
+                        <span>{{ t.pill_instant_alerts }}</span>
                     </div>
                 </button>
             </div>
@@ -436,10 +436,10 @@
         <div class="modal-box" style="max-width:640px;">
             <button type="button" class="close-btn" onclick="closeModal('alertModal')">&times;</button>
             <h3 style="color:var(--primary); margin-bottom:4px;">
-                <i class="fa-solid fa-bell" style="color:var(--accent);"></i> Live Policy Alerts ({{ latest_updates|length }})
+                <i class="fa-solid fa-bell" style="color:var(--accent);"></i> {{ t.live_policy_alerts_title }} ({{ latest_updates|length }})
             </h3>
             <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
-                Latest verified Central &amp; State scheme announcements and deadline updates.
+                {{ t.live_policy_alerts_desc }}
             </p>
 
             <div class="alerts-list">
@@ -447,37 +447,37 @@
                 <div class="alert-item">
                     <div class="alert-item-main">
                         <div class="badge-row" style="margin-bottom:4px;">
-                            <span class="badge {% if u.level == 'Central' %}badge-central{% else %}badge-state{% endif %}">{{ u.level }}</span>
-                            <span class="badge badge-update">NEW UPDATE</span>
+                            <span class="badge {% if u.level == 'Central' %}badge-central{% else %}badge-state{% endif %}">{{ u.get_level_display }}</span>
+                            <span class="badge badge-update">{{ t.new_update }}</span>
                         </div>
                         <h4>{{ u.title }}</h4>
                         <p>{{ u.update_note }}</p>
                     </div>
                     <div class="card-actions">
-                        <a class="btn btn-outline btn-sm" href="{% url 'scheme_detail' u.id %}">Details</a>
+                        <a class="btn btn-outline btn-sm" href="{% url 'scheme_detail' u.id %}">{{ t.details }}</a>
                         <a class="btn btn-primary btn-sm" href="{{ u.official_url }}" target="_blank" rel="noopener noreferrer">
-                            Official <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            {{ t.official }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </div>
                 </div>
                 {% empty %}
-                <div class="empty-state">No active alerts at the moment.</div>
+                <div class="empty-state">{{ t.no_active_alerts }}</div>
                 {% endfor %}
             </div>
 
             <div class="alert-subscribe-box">
                 <h4 style="color:var(--primary); font-size:0.95rem; margin-bottom:8px;">
-                    <i class="fa-solid fa-envelope-circle-check"></i> Get Future Alerts on Email
+                    <i class="fa-solid fa-envelope-circle-check"></i> {{ t.get_future_alerts }}
                 </h4>
                 <form onsubmit="submitSubscription(event)" class="alert-sub-form">
-                    <input type="email" id="subEmail" required placeholder="Enter your email address" class="search-input">
+                    <input type="email" id="subEmail" required placeholder="{{ t.enter_email }}" class="search-input">
                     <select id="subCategory" class="global-cat-select">
-                        <option value="All">All Categories</option>
+                        <option value="All">{{ t.all_categories }}</option>
                         {% for cat in categories %}
                         <option value="{{ cat.name }}">{{ cat.name }}</option>
                         {% endfor %}
                     </select>
-                    <button type="submit" id="subBtn" class="btn btn-accent btn-sm">Subscribe</button>
+                    <button type="submit" id="subBtn" class="btn btn-accent btn-sm">{{ t.subscribe }}</button>
                 </form>
                 <p id="subStatus" style="margin-top:8px; font-size:0.85rem; font-weight:600;"></p>
             </div>

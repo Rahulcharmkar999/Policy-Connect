@@ -1,8 +1,39 @@
 let activeCategorySlug = 'all';
 let activeCategoryName = 'All Government Schemes & Policies';
 let activeCategoryCount = 5808;
+let PC_I18N = {};
+
+function loadI18nData() {
+    const el = document.getElementById('pc-i18n-data');
+    if (el) {
+        try {
+            PC_I18N = JSON.parse(el.textContent);
+        } catch (e) {
+            PC_I18N = {};
+        }
+    }
+}
+
+function tStr(key, fallback) {
+    return (PC_I18N && PC_I18N[key]) ? PC_I18N[key] : fallback;
+}
+
+async function setAppLanguage(lang) {
+    try {
+        localStorage.setItem('pc_lang', lang);
+        await fetch('/api/set-language/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lang })
+        });
+    } catch (e) {
+        console.error('Language switch error:', e);
+    }
+    window.location.reload();
+}
 
 document.addEventListener('DOMContentLoaded', () => {
+    loadI18nData();
     const savedScale = localStorage.getItem('pc_font_scale');
     if (savedScale) {
         document.documentElement.style.setProperty('--font-scale', savedScale);
@@ -344,32 +375,33 @@ async function runGlobalSearch() {
         const res = await fetch(`/api/schemes/?${params.toString()}`);
         const data = await res.json();
         if (statusEl) {
-            statusEl.textContent = `${data.count} matching scheme${data.count === 1 ? '' : 's'} found`;
+            const label = data.count === 1 ? tStr('matching_found_one', 'matching scheme found') : tStr('matching_found_other', 'matching schemes found');
+            statusEl.textContent = `${data.count} ${label}`;
         }
         if (!data.schemes.length) {
-            resultsEl.innerHTML = `<div class="empty-state">No schemes found. Try another keyword or select All Sectors.</div>`;
+            resultsEl.innerHTML = `<div class="empty-state">${tStr('no_schemes_found', 'No schemes found. Try another keyword or select All Sectors.')}</div>`;
             return;
         }
         resultsEl.innerHTML = data.schemes.map(s => `
             <div class="global-search-item">
                 <div class="global-item-info">
                     <div class="badge-row" style="margin-bottom:4px;">
-                        <span class="badge ${s.level.includes('Central') ? 'badge-central' : 'badge-state'}">${s.level}</span>
+                        <span class="badge ${s.is_central ? 'badge-central' : 'badge-state'}">${s.level}</span>
                         <span class="badge badge-group">${s.category}</span>
                     </div>
                     <h4>${s.title}</h4>
                     <p><i class="fa-solid fa-building-columns"></i> ${s.ministry}</p>
                 </div>
                 <div class="card-actions">
-                    <a class="btn btn-outline btn-sm" href="/scheme/${s.id}/">Details</a>
+                    <a class="btn btn-outline btn-sm" href="/scheme/${s.id}/">${tStr('details', 'Details')}</a>
                     <a class="btn btn-primary btn-sm" href="${s.official_url}" target="_blank" rel="noopener noreferrer">
-                        Official Website <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        ${tStr('official_website', 'Official Website')} <i class="fa-solid fa-arrow-up-right-from-square"></i>
                     </a>
                 </div>
             </div>
         `).join('');
     } catch (err) {
-        if (statusEl) statusEl.textContent = 'Unable to search right now.';
+        if (statusEl) statusEl.textContent = tStr('unable_to_search', 'Unable to search right now.');
     }
 }
 
@@ -435,8 +467,8 @@ async function sendChatbotMessage(event) {
                 row.className = 'chat-scheme-pill';
                 row.innerHTML = `
                     <a href="/scheme/${s.id}/">${s.title}</a>
-                    <a href="${s.official_url}" target="_blank" rel="noopener noreferrer" title="Open Official Website">
-                        Official <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    <a href="${s.official_url}" target="_blank" rel="noopener noreferrer" title="${tStr('open_official_website', 'Open Official Website')}">
+                        ${tStr('official', 'Official')} <i class="fa-solid fa-arrow-up-right-from-square"></i>
                     </a>`;
                 linksWrap.appendChild(row);
             });
@@ -448,7 +480,7 @@ async function sendChatbotMessage(event) {
     } catch (err) {
         const errDiv = document.createElement('div');
         errDiv.className = 'chat-msg bot';
-        errDiv.textContent = 'Sorry, I am unable to respond right now. Please try again.';
+        errDiv.textContent = tStr('helpai_error', 'Sorry, I am unable to respond right now. Please try again.');
         box.appendChild(errDiv);
     }
 }
@@ -462,7 +494,7 @@ async function submitSubscription(e) {
 
     if (btn) btn.disabled = true;
     msgEl.style.color = '#64748b';
-    msgEl.textContent = 'Subscribing...';
+    msgEl.textContent = tStr('subscribing', 'Subscribing...');
 
     try {
         const res = await fetch('/api/subscribe/', {
@@ -472,13 +504,13 @@ async function submitSubscription(e) {
         });
         const data = await res.json();
         msgEl.style.color = res.ok && data.status === 'ok' ? '#16a34a' : '#dc2626';
-        msgEl.textContent = data.message || 'Unable to subscribe.';
+        msgEl.textContent = data.message || tStr('network_error', 'Unable to subscribe.');
         if (res.ok && data.status === 'ok') {
             document.getElementById('subEmail').value = '';
         }
     } catch (err) {
         msgEl.style.color = '#dc2626';
-        msgEl.textContent = 'Network error. Please try again.';
+        msgEl.textContent = tStr('network_error', 'Network error. Please try again.');
     } finally {
         if (btn) btn.disabled = false;
     }

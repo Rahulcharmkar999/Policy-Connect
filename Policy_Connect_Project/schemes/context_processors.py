@@ -1,9 +1,34 @@
-from .models import SiteSettings
+from .models import SiteSettings, Category
+from .i18n import (
+    SUPPORTED_LANGUAGES,
+    get_request_language,
+    get_language_meta,
+    get_ui_strings,
+    localize_site_settings,
+    localize_category,
+)
 
 
 def site_settings_context(request):
+    lang = get_request_language(request)
     try:
         settings_obj = SiteSettings.get_solo()
+        localized_settings = localize_site_settings(settings_obj, lang)
     except Exception:
-        settings_obj = None
-    return {'site_settings': settings_obj}
+        localized_settings = None
+
+    try:
+        nav_categories = [
+            localize_category(c, lang) for c in Category.objects.all().order_by('id')
+        ]
+    except Exception:
+        nav_categories = []
+
+    return {
+        'site_settings': localized_settings,
+        'current_lang': lang,
+        'current_lang_meta': get_language_meta(lang),
+        'supported_languages': SUPPORTED_LANGUAGES,
+        't': get_ui_strings(lang),
+        'nav_categories': nav_categories,
+    }
