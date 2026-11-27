@@ -2,7 +2,7 @@
 
 **Institution:** Sagar Institute of Science & Technology (SISTec), Bhopal  
 **Department:** CSE - Artificial Intelligence & Data Science  
-**Subject Code:** AD-508 (Minor Project-I) | **Group No.:** 4  
+**Subject Code:** AD-508 (Minor Project-I) |   
 **Project Coordinator:** Prof. Ruchi Jain  
 
 ## Group Members
