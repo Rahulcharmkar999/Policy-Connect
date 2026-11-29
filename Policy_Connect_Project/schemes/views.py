@@ -4,6 +4,7 @@ from django.http import JsonResponse
 from django.db.models import Q, Sum
 from django.views.decorators.csrf import csrf_exempt
 from .models import Category, Scheme, Subscriber, HeroSlide, SiteSettings
+from .ai_assistant import get_assistant_response
 from .i18n import (
     SUPPORTED_CODES,
     DEFAULT_LANGUAGE,
@@ -16,6 +17,7 @@ from .i18n import (
 )
 
 
+# --- Section: Initial Database Seeding Helpers ---
 def seed_initial_data():
     if Category.objects.exists():
         return
@@ -393,6 +395,7 @@ def seed_hero_slides():
         HeroSlide.objects.create(**sl)
 
 
+# --- Section: Home Page View ---
 def index(request):
     seed_initial_data()
     seed_hero_slides()
@@ -414,10 +417,217 @@ def index(request):
     })
 
 
+# --- Section: Category Banner Configuration & Detail Views ---
+CATEGORY_BANNERS = {
+    'agriculture-rural-environment': {
+        'theme': 'cat-theme-agriculture',
+        'bg_image': 'images/banners/agriculture.jpg',
+        'gov_all_schemes_url': 'https://agriwelfare.gov.in/',
+        'kicker_en': 'AGRICULTURE & FARMER WELFARE',
+        'kicker_hi': 'कृषि एवं किसान कल्याण',
+        'subtitle_en': 'Direct income support, crop insurance, soil health, and rural livelihood schemes for Indian farmers.',
+        'subtitle_hi': 'भारतीय किसानों के लिए प्रत्यक्ष आय सहायता, फसल बीमा, मृदा स्वास्थ्य और ग्रामीण आजीविका योजनाएं।',
+        'highlights_en': [
+            ('fa-indian-rupee-sign', 'Direct Benefit Transfer'),
+            ('fa-wheat-awn', 'Crop Insurance & MSP'),
+            ('fa-tractor', 'Farm Equipment Subsidies'),
+        ],
+        'highlights_hi': [
+            ('fa-indian-rupee-sign', 'प्रत्यक्ष लाभ अंतरण'),
+            ('fa-wheat-awn', 'फसल बीमा एवं एमएसपी'),
+            ('fa-tractor', 'कृषि उपकरण सब्सिडी'),
+        ],
+    },
+    'business-self-employed': {
+        'theme': 'cat-theme-business',
+        'bg_image': 'images/banners/business.jpg',
+        'gov_all_schemes_url': 'https://msme.gov.in/all-schemes',
+        'kicker_en': 'MSME, STARTUPS & SELF-EMPLOYMENT',
+        'kicker_hi': 'एमएसएमई, स्टार्टअप एवं स्वरोजगार',
+        'subtitle_en': 'Collateral-free business loans, Mudra credit, startup incubation, and self-employment subsidies.',
+        'subtitle_hi': 'बिना गारंटी व्यापार ऋण, मुद्रा लोन, स्टार्टअप सहायता और स्वरोजगार सब्सिडी योजनाएं।',
+        'highlights_en': [
+            ('fa-coins', 'Collateral-Free Loans'),
+            ('fa-rocket', 'Startup & MSME Support'),
+            ('fa-shop', 'Street Vendor Credit'),
+        ],
+        'highlights_hi': [
+            ('fa-coins', 'बिना गारंटी ऋण'),
+            ('fa-rocket', 'स्टार्टअप एवं एमएसएमई सहायता'),
+            ('fa-shop', 'स्ट्रीट वेंडर क्रेडिट'),
+        ],
+    },
+    'citizenship-visa-passports': {
+        'theme': 'cat-theme-citizenship',
+        'bg_image': 'images/banners/citizenship.jpg',
+        'gov_all_schemes_url': 'https://www.passportindia.gov.in/',
+        'kicker_en': 'CITIZENSHIP, PASSPORT & IDENTITY',
+        'kicker_hi': 'नागरिकता, पासपोर्ट एवं पहचान',
+        'subtitle_en': 'Passport Seva, visa services, Aadhaar/DigiLocker identity verification, and citizen documentation.',
+        'subtitle_hi': 'पासपोर्ट सेवा, वीजा सेवाएं, आधार/डिजिलॉकर पहचान सत्यापन और नागरिक दस्तावेज सेवाएं।',
+        'highlights_en': [
+            ('fa-passport', 'Passport Seva Portal'),
+            ('fa-id-card', 'Digital Identity & e-KYC'),
+            ('fa-plane-departure', 'Visa & Travel Services'),
+        ],
+        'highlights_hi': [
+            ('fa-passport', 'पासपोर्ट सेवा पोर्टल'),
+            ('fa-id-card', 'डिजिटल पहचान एवं ई-केवाईसी'),
+            ('fa-plane-departure', 'वीजा एवं यात्रा सेवाएं'),
+        ],
+    },
+    'benefits-social-development': {
+        'theme': 'cat-theme-social',
+        'bg_image': 'images/banners/social.svg',
+        'gov_all_schemes_url': 'https://www.myscheme.gov.in/',
+        'kicker_en': 'SOCIAL WELFARE & EMPOWERMENT',
+        'kicker_hi': 'सामाजिक कल्याण एवं सशक्तिकरण',
+        'subtitle_en': 'Financial assistance, women empowerment, housing, pension, and social security schemes for families.',
+        'subtitle_hi': 'परिवारों के लिए वित्तीय सहायता, महिला सशक्तिकरण, आवास, पेंशन और सामाजिक सुरक्षा योजनाएं।',
+        'highlights_en': [
+            ('fa-person-dress', 'Women & Child Welfare'),
+            ('fa-house-chimney', 'Affordable Housing'),
+            ('fa-hand-holding-heart', 'Social Security & Pension'),
+        ],
+        'highlights_hi': [
+            ('fa-person-dress', 'महिला एवं बाल कल्याण'),
+            ('fa-house-chimney', 'किफायती आवास'),
+            ('fa-hand-holding-heart', 'सामाजिक सुरक्षा एवं पेंशन'),
+        ],
+    },
+    'driving-transport': {
+        'theme': 'cat-theme-transport',
+        'bg_image': 'images/banners/transport.svg',
+        'gov_all_schemes_url': 'https://parivahan.gov.in/',
+        'kicker_en': 'TRANSPORT, LICENSING & MOBILITY',
+        'kicker_hi': 'परिवहन, लाइसेंस एवं मोबिलिटी',
+        'subtitle_en': 'Driving licences, Parivahan vehicle registration, EV subsidies, and public transport initiatives.',
+        'subtitle_hi': 'ड्राइविंग लाइसेंस, परिवहन वाहन पंजीकरण, ईवी सब्सिडी और सार्वजनिक परिवहन पहल।',
+        'highlights_en': [
+            ('fa-id-badge', 'Driving Licence Services'),
+            ('fa-bolt', 'EV Purchase Incentives'),
+            ('fa-road', 'Parivahan & RC Portal'),
+        ],
+        'highlights_hi': [
+            ('fa-id-badge', 'ड्राइविंग लाइसेंस सेवाएं'),
+            ('fa-bolt', 'ईवी खरीद प्रोत्साहन'),
+            ('fa-road', 'परिवहन एवं आरसी पोर्टल'),
+        ],
+    },
+    'education-learning': {
+        'theme': 'cat-theme-education',
+        'bg_image': 'images/banners/education.svg',
+        'gov_all_schemes_url': 'https://scholarships.gov.in/',
+        'kicker_en': 'EDUCATION, SCHOLARSHIPS & SKILLS',
+        'kicker_hi': 'शिक्षा, छात्रवृत्ति एवं कौशल विकास',
+        'subtitle_en': 'National scholarships, higher education loans, skill training, and digital learning portals for students.',
+        'subtitle_hi': 'छात्रों के लिए राष्ट्रीय छात्रवृत्ति, उच्च शिक्षा ऋण, कौशल प्रशिक्षण और डिजिटल लर्निंग पोर्टल।',
+        'highlights_en': [
+            ('fa-award', 'Merit & Means Scholarships'),
+            ('fa-laptop-code', 'Skill India Training'),
+            ('fa-book-open', 'Student Education Loans'),
+        ],
+        'highlights_hi': [
+            ('fa-award', 'छात्रवृत्ति योजनाएं'),
+            ('fa-laptop-code', 'स्किल इंडिया प्रशिक्षण'),
+            ('fa-book-open', 'छात्र शिक्षा ऋण'),
+        ],
+    },
+    'defence-foreign-affairs': {
+        'theme': 'cat-theme-defence',
+        'bg_image': 'images/banners/defence.svg',
+        'gov_all_schemes_url': 'https://ksb.gov.in/',
+        'kicker_en': 'DEFENCE, VETERANS & EX-SERVICEMEN',
+        'kicker_hi': 'रक्षा, पूर्व सैनिक एवं विदेश मामले',
+        'subtitle_en': 'Welfare schemes, pension portals, healthcare, and education grants for armed forces & veterans.',
+        'subtitle_hi': 'सशस्त्र बलों और पूर्व सैनिकों के लिए कल्याण योजनाएं, पेंशन पोर्टल, स्वास्थ्य और शिक्षा सहायता।',
+        'highlights_en': [
+            ('fa-medal', 'Ex-Servicemen Welfare'),
+            ('fa-file-shield', 'SPARSH Pension Portal'),
+            ('fa-user-shield', 'Agnipath & Cadets'),
+        ],
+        'highlights_hi': [
+            ('fa-medal', 'पूर्व सैनिक कल्याण'),
+            ('fa-file-shield', 'स्पर्श पेंशन पोर्टल'),
+            ('fa-user-shield', 'अग्निपथ एवं कैडेट्स'),
+        ],
+    },
+    'health-wellness': {
+        'theme': 'cat-theme-health',
+        'bg_image': 'images/banners/health.svg',
+        'gov_all_schemes_url': 'https://nha.gov.in/',
+        'kicker_en': 'HEALTHCARE & WELLNESS MISSION',
+        'kicker_hi': 'स्वास्थ्य एवं कल्याण मिशन',
+        'subtitle_en': 'Cashless hospitalisation up to Rs. 5 Lakh, maternal care, generic medicines, and health IDs.',
+        'subtitle_hi': '5 लाख रुपये तक कैशलेस इलाज, मातृ देखभाल, जेनेरिक दवाएं और आयुष्मान भारत स्वास्थ्य कार्ड।',
+        'highlights_en': [
+            ('fa-hospital', 'Cashless Treatment Cover'),
+            ('fa-pills', 'Jan Aushadhi Medicines'),
+            ('fa-notes-medical', 'ABHA Health Account'),
+        ],
+        'highlights_hi': [
+            ('fa-hospital', 'कैशलेस उपचार कवर'),
+            ('fa-pills', 'जन औषधि दवाएं'),
+            ('fa-notes-medical', 'आभा हेल्थ अकाउंट'),
+        ],
+    },
+    'governance-planning': {
+        'theme': 'cat-theme-governance',
+        'bg_image': 'images/banners/governance.svg',
+        'gov_all_schemes_url': 'https://www.india.gov.in/my-government/schemes',
+        'kicker_en': 'GOVERNANCE, DIGITAL INDIA & PLANNING',
+        'kicker_hi': 'शासन, डिजिटल इंडिया एवं योजना',
+        'subtitle_en': 'E-Governance portals, public grievance redressal, RTI, and state/central planning initiatives.',
+        'subtitle_hi': 'ई-गवर्नेंस पोर्टल, जन शिकायत निवारण, आरटीआई और राज्य/केंद्र योजना पहल।',
+        'highlights_en': [
+            ('fa-scale-balanced', 'Transparent Governance'),
+            ('fa-comments', 'Public Grievance Redressal'),
+            ('fa-network-wired', 'Digital India Services'),
+        ],
+        'highlights_hi': [
+            ('fa-scale-balanced', 'पारदर्शी शासन'),
+            ('fa-comments', 'जन शिकायत निवारण'),
+            ('fa-network-wired', 'डिजिटल इंडिया सेवाएं'),
+        ],
+    },
+}
+
+
+def get_category_banner(category_slug, category_name, lang):
+    cfg = CATEGORY_BANNERS.get(category_slug)
+    is_hi = lang == 'hi'
+    if not cfg:
+        return {
+            'theme': 'cat-theme-default',
+            'bg_image': 'images/banners/governance.svg',
+            'gov_all_schemes_url': 'https://www.myscheme.gov.in/',
+            'kicker': 'GOVERNMENT WELFARE SECTOR' if not is_hi else 'सरकारी कल्याण क्षेत्र',
+            'subtitle': (
+                f'Explore verified Central and State Government schemes, eligibility, and official portals for {category_name}.'
+                if not is_hi
+                else f'{category_name} के लिए सत्यापित केंद्र और राज्य सरकार की योजनाएं, पात्रता और आधिकारिक पोर्टल देखें।'
+            ),
+            'highlights': [
+                ('fa-circle-check', 'Verified Schemes' if not is_hi else 'सत्यापित योजनाएं'),
+                ('fa-list-check', 'Eligibility & Docs' if not is_hi else 'पात्रता एवं दस्तावेज'),
+                ('fa-globe', 'Official .gov.in Links' if not is_hi else 'आधिकारिक .gov.in लिंक'),
+            ],
+        }
+    return {
+        'theme': cfg['theme'],
+        'bg_image': cfg['bg_image'],
+        'gov_all_schemes_url': cfg['gov_all_schemes_url'],
+        'kicker': cfg['kicker_hi'] if is_hi else cfg['kicker_en'],
+        'subtitle': cfg['subtitle_hi'] if is_hi else cfg['subtitle_en'],
+        'highlights': cfg['highlights_hi'] if is_hi else cfg['highlights_en'],
+    }
+
+
 def category_detail(request, category_slug):
     seed_initial_data()
     lang = get_request_language(request)
     raw_category = get_object_or_404(Category, slug=category_slug)
+    localized_cat = localize_category(raw_category, lang)
     raw_schemes = raw_category.schemes.order_by('-is_new_update', '-updated_at')
     primary_scheme = raw_schemes.first()
     primary_official_url = primary_scheme.official_url if primary_scheme else 'https://www.myscheme.gov.in/'
@@ -430,7 +640,8 @@ def category_detail(request, category_slug):
     if not raw_latest_important.exists():
         raw_latest_important = raw_schemes[:2]
     return render(request, 'category_detail.html', {
-        'category': localize_category(raw_category, lang),
+        'category': localized_cat,
+        'category_banner': get_category_banner(raw_category.slug, localized_cat.name, lang),
         'schemes': [localize_scheme(s, lang) for s in raw_schemes],
         'primary_official_url': primary_official_url,
         'other_schemes': [localize_scheme(s, lang) for s in raw_other_schemes],
@@ -453,6 +664,7 @@ def scheme_detail(request, scheme_id):
     })
 
 
+# --- Section: Language Switcher API ---
 @csrf_exempt
 def api_set_language(request):
     lang = DEFAULT_LANGUAGE
@@ -469,11 +681,13 @@ def api_set_language(request):
         lang = DEFAULT_LANGUAGE
 
     request.session['pc_lang'] = lang
+    request.session.modified = True
     resp = JsonResponse({'status': 'ok', 'lang': lang})
-    resp.set_cookie('pc_lang', lang, max_age=365 * 24 * 60 * 60, samesite='Lax')
+    resp.set_cookie('pc_lang', lang, max_age=365 * 24 * 60 * 60, path='/', samesite='Lax')
     return resp
 
 
+# --- Section: Scheme Search & Filter JSON API ---
 def api_schemes(request):
     seed_initial_data()
     lang = get_request_language(request)
@@ -549,6 +763,7 @@ def api_schemes(request):
     })
 
 
+# --- Section: Email Subscription API ---
 @csrf_exempt
 def api_subscribe(request):
     lang = get_request_language(request)
@@ -567,130 +782,21 @@ def api_subscribe(request):
     return JsonResponse({'status': 'error', 'message': 'Invalid method'}, status=405)
 
 
+# --- Section: Policy Connect Sahayak Chatbot API ---
 @csrf_exempt
 def api_chatbot(request):
     seed_initial_data()
     lang = get_request_language(request)
-    bot_str = get_chatbot_strings(lang)
+    history = []
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
             msg = data.get('message', '').strip()
+            history = data.get('history') or []
         except Exception:
             msg = ''
     else:
         msg = request.GET.get('q', '').strip()
 
-    if not msg:
-        return JsonResponse({
-            'reply': bot_str['empty'],
-            'schemes': [],
-        })
-
-    low = msg.lower()
-    greetings = {'hi', 'hello', 'hey', 'namaste', 'hii', 'help', 'नमस्ते', 'नमस्कार', 'வணக்கம்', 'నమస్తే'}
-    if low in greetings or low.startswith('hi ') or low.startswith('hello '):
-        return JsonResponse({
-            'reply': bot_str['greeting'],
-            'schemes': [],
-        })
-
-    stop_words = {
-        'what', 'is', 'are', 'the', 'for', 'how', 'to', 'apply', 'in', 'of', 'and',
-        'about', 'tell', 'me', 'scheme', 'schemes', 'yojana', 'kya', 'hai', 'ke',
-        'liye', 'ka', 'ki', 'ko', 'kaise', 'chahiye', 'documents', 'document',
-        'eligibility', 'eligible', 'benefits', 'benefit', 'official', 'website', 'link',
-    }
-    synonyms = {
-        'kisan': 'farmer',
-        'krishi': 'agriculture',
-        'mahila': 'woman',
-        'women': 'woman',
-        'ladies': 'woman',
-        'behna': 'ladli',
-        'padhai': 'student',
-        'students': 'student',
-        'college': 'student',
-        'loan': 'mudra',
-        'business': 'entrepreneur',
-        'startup': 'entrepreneur',
-        'hospital': 'ayushman',
-        'medical': 'health',
-        'bima': 'insurance',
-        'senior': 'senior citizen',
-        'old': 'senior citizen',
-        'ghar': 'awas',
-        'house': 'awas',
-        'पीएम-किसान': 'pm-kisan',
-        'किसान': 'farmer',
-        'लाड़ली': 'ladli',
-        'आयुष्मान': 'ayushman',
-        'छात्रवृत्ति': 'scholarship',
-        'पात्रता': 'eligibility',
-        'दस्तावेज़': 'documents',
-        'लाभ': 'benefits',
-    }
-
-    tokens = []
-    for raw in low.replace('?', ' ').replace(',', ' ').split():
-        word = synonyms.get(raw, raw)
-        if len(word) >= 2 and word not in stop_words:
-            tokens.append(word)
-
-    qs = Scheme.objects.select_related('category').all()
-    matched = []
-    if tokens:
-        scored = []
-        for s in qs:
-            loc_s = localize_scheme(s, lang)
-            haystack = ' '.join([
-                s.title, s.ministry, s.category.name, s.target_group,
-                s.level, s.benefits, s.eligibility, s.documents,
-                loc_s.title, loc_s.ministry, loc_s.benefits, loc_s.eligibility,
-            ]).lower()
-            score = 0
-            for t in tokens:
-                if t in s.title.lower() or t in loc_s.title.lower():
-                    score += 4
-                elif t in s.target_group.lower() or t in s.category.name.lower():
-                    score += 3
-                elif t in haystack:
-                    score += 1
-            if score > 0:
-                scored.append((score, s))
-        scored.sort(key=lambda x: (-x[0], not x[1].is_new_update, x[1].id))
-        matched = [item[1] for item in scored[:3]]
-
-    if not matched:
-        return JsonResponse({
-            'reply': bot_str['not_found'],
-            'schemes': [],
-        })
-
-    top = localize_scheme(matched[0], lang)
-    if any(k in low for k in ['doc', 'paper', 'kagaz', 'certificate', 'दस्तावेज़', 'कागदपत्रे', 'ஆவணங்கள்', 'పత్రాలు']):
-        reply = bot_str['docs_reply'].format(title=top.title, documents=top.documents)
-    elif any(k in low for k in ['eligib', 'criteria', 'income', 'age', 'who', 'patra', 'पात्रता', 'தகுதி', 'అర్హత']):
-        reply = bot_str['elig_reply'].format(title=top.title, eligibility=top.eligibility, income=top.max_income)
-    elif any(k in low for k in ['apply', 'procedure', 'step', 'kaise', 'register', 'आवेदन', 'अर्ज', 'விண்ணப்ப', 'దరఖాస్తు']):
-        steps = top.apply_procedure.replace('\n', ' | ')
-        reply = bot_str['apply_reply'].format(title=top.title, steps=steps)
-    else:
-        reply = bot_str['default_reply'].format(
-            title=top.title, level=top.level_display, benefits=top.benefits, eligibility=top.eligibility
-        )
-
-    scheme_cards = []
-    for s in matched:
-        ls = localize_scheme(s, lang)
-        scheme_cards.append({
-            'id': s.id,
-            'title': ls.title,
-            'official_url': s.official_url,
-            'level': ls.level_display,
-        })
-
-    return JsonResponse({
-        'reply': reply,
-        'schemes': scheme_cards,
-    })
+    result = get_assistant_response(msg, lang=lang, history=history)
+    return JsonResponse(result)

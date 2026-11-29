@@ -1,3 +1,4 @@
+// --- Section: Global State & Internationalization (i18n) ---
 let activeCategorySlug = 'all';
 let activeCategoryName = 'All Government Schemes & Policies';
 let activeCategoryCount = 5808;
@@ -23,6 +24,7 @@ async function setAppLanguage(lang) {
         localStorage.setItem('pc_lang', lang);
         await fetch('/api/set-language/', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ lang })
         });
@@ -32,6 +34,7 @@ async function setAppLanguage(lang) {
     window.location.reload();
 }
 
+// --- Section: Page Initialization (Accessibility, Carousels & Charts) ---
 document.addEventListener('DOMContentLoaded', () => {
     loadI18nData();
     const savedScale = localStorage.getItem('pc_font_scale');
@@ -51,6 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAnalyticsChart();
 });
 
+// --- Section: Popular Schemes Carousel Controls ---
 function scrollPopular(direction) {
     const el = document.getElementById('popularCarousel');
     if (!el) return;
@@ -87,6 +91,7 @@ function updatePopularDots() {
     dots.forEach((d, i) => d.classList.toggle('active', i === activeIdx));
 }
 
+// --- Section: Hero Banner Slider Controls ---
 let currentHeroSlide = 0;
 let heroSliderTimer = null;
 
@@ -116,6 +121,7 @@ function moveHeroSlide(step) {
     goHeroSlide(currentHeroSlide + step);
 }
 
+// --- Section: Category Carousel Controls ---
 function scrollCategories(direction) {
     const el = document.getElementById('categoryCarousel');
     if (!el) return;
@@ -152,6 +158,7 @@ function updateCategoryDots() {
     dots.forEach((d, i) => d.classList.toggle('active', i === activeIdx));
 }
 
+// --- Section: Accessibility & Navigation Dropdowns ---
 function setFontScale(scale) {
     document.documentElement.style.setProperty('--font-scale', scale);
     localStorage.setItem('pc_font_scale', scale);
@@ -177,6 +184,7 @@ document.addEventListener('click', () => {
     });
 });
 
+// --- Section: Category Page Search & Filtering ---
 function filterCategorySchemes() {
     const input = document.getElementById('categorySearchInput');
     const clearBtn = document.getElementById('categoryClearBtn');
@@ -221,6 +229,7 @@ function showAllCategorySchemes() {
     }
 }
 
+// --- Section: Scheme Explorer Search, Filters & API Rendering ---
 function heroSearch() {
     const heroInput = document.getElementById('heroSearchInput');
     const searchInput = document.getElementById('searchInput');
@@ -304,12 +313,12 @@ async function fetchSchemes() {
     }
 
     const displayTotal = data.category_info ? data.category_info.total_count : activeCategoryCount;
-    statusEl.innerHTML = `Total <strong>${displayTotal}</strong> schemes available <span style="color:#64748b; font-size:0.9rem;">(Showing ${data.count} verified records)</span>`;
+    statusEl.innerHTML = `${tStr('total_label', 'Total')} <strong>${displayTotal}</strong> ${tStr('schemes_available_label', 'schemes available')} <span style="color:#64748b; font-size:0.9rem;">(${tStr('showing_verified', 'Showing')} ${data.count} ${tStr('showing_verified_records', 'verified records')})</span>`;
 
     if (data.schemes.length === 0) {
         listEl.innerHTML = `
             <div class="empty-state">
-                No matching schemes found for the selected filter criteria. Click <strong>Reset Filters</strong> to view all schemes.
+                ${tStr('no_matching_filter', 'No matching schemes found for the selected filter criteria.')} <strong>${tStr('reset_filters', 'Reset Filters')}</strong>
             </div>`;
         return;
     }
@@ -318,12 +327,12 @@ async function fetchSchemes() {
         <article class="scheme-card">
             <div>
                 <div class="badge-row">
-                    <span class="badge ${s.level.includes('Central') ? 'badge-central' : 'badge-state'}">${s.level}</span>
+                    <span class="badge ${s.is_central ? 'badge-central' : 'badge-state'}">${s.level}</span>
                     <span class="badge badge-group">${s.target_group}</span>
-                    ${s.is_new_update ? '<span class="badge badge-update"><i class="fa-solid fa-bell"></i> NEW UPDATE</span>' : ''}
+                    ${s.is_new_update ? `<span class="badge badge-update"><i class="fa-solid fa-bell"></i> ${tStr('new_update', 'NEW UPDATE')}</span>` : ''}
                 </div>
                 <h3>
-                    <a href="${s.official_url}" target="_blank" rel="noopener noreferrer" class="scheme-title-link" title="Open Official Website">
+                    <a href="${s.official_url}" target="_blank" rel="noopener noreferrer" class="scheme-title-link" title="${tStr('open_official_website', 'Open Official Website')}">
                         ${s.title} <i class="fa-solid fa-arrow-up-right-from-square"></i>
                     </a>
                 </h3>
@@ -337,9 +346,9 @@ async function fetchSchemes() {
             <div class="card-footer">
                 <span class="card-date"><i class="fa-regular fa-calendar-check"></i> ${s.updated_at}</span>
                 <div class="card-actions">
-                    <a class="btn btn-outline btn-sm" href="/scheme/${s.id}/">Details</a>
+                    <a class="btn btn-outline btn-sm" href="/scheme/${s.id}/">${tStr('details', 'Details')}</a>
                     <a class="btn btn-primary btn-sm" href="${s.official_url}" target="_blank" rel="noopener noreferrer">
-                        Official Website <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        ${tStr('official_website', 'Official Website')} <i class="fa-solid fa-arrow-up-right-from-square"></i>
                     </a>
                 </div>
             </div>
@@ -347,6 +356,7 @@ async function fetchSchemes() {
     `).join('');
 }
 
+// --- Section: Global Search Modal ---
 function closeModal(id) {
     document.getElementById(id).classList.remove('open');
 }
@@ -412,6 +422,131 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+// --- Section: Policy Connect Sahayak Chatbot Widget & Voice Chat ---
+let chatHistory = [];
+let voiceAutoSpeak = true;
+let voiceRecognition = null;
+let isListeningVoice = false;
+
+const SPEECH_LOCALE_MAP = {
+    en: 'en-IN',
+    hi: 'hi-IN',
+    mr: 'mr-IN',
+    ta: 'ta-IN',
+    te: 'te-IN',
+    bn: 'bn-IN',
+    gu: 'gu-IN',
+    kn: 'kn-IN',
+    ml: 'ml-IN',
+    pa: 'pa-IN'
+};
+
+function getSpeechLocale() {
+    const code = (document.documentElement.lang || 'en').toLowerCase().slice(0, 2);
+    return SPEECH_LOCALE_MAP[code] || 'en-IN';
+}
+
+function stopSpeaking() {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+function speakText(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    stopSpeaking();
+    const clean = text.replace(/[•|]/g, ', ').trim();
+    const utter = new SpeechSynthesisUtterance(clean);
+    const locale = getSpeechLocale();
+    utter.lang = locale;
+    utter.rate = 0.96;
+
+    const voices = window.speechSynthesis.getVoices();
+    const exact = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(locale.toLowerCase().slice(0, 2)));
+    if (exact) utter.voice = exact;
+
+    window.speechSynthesis.speak(utter);
+}
+
+function speakMessageBtn(btn) {
+    const msgEl = btn.closest('.chat-msg');
+    if (!msgEl) return;
+    const textEl = msgEl.querySelector('div');
+    if (textEl) speakText(textEl.textContent);
+}
+
+function toggleVoiceOutput() {
+    voiceAutoSpeak = !voiceAutoSpeak;
+    const btn = document.getElementById('chatbotVoiceToggle');
+    if (btn) {
+        btn.classList.toggle('active', voiceAutoSpeak);
+        btn.innerHTML = voiceAutoSpeak
+            ? '<i class="fa-solid fa-volume-high"></i>'
+            : '<i class="fa-solid fa-volume-xmark"></i>';
+    }
+    if (!voiceAutoSpeak) stopSpeaking();
+}
+
+function setVoiceStatus(msg) {
+    const el = document.getElementById('chatbotVoiceStatus');
+    if (!el) return;
+    if (msg) {
+        el.textContent = msg;
+        el.style.display = 'block';
+    } else {
+        el.style.display = 'none';
+    }
+}
+
+function toggleVoiceInput() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const micBtn = document.getElementById('chatbotMicBtn');
+    const input = document.getElementById('chatbotInput');
+
+    if (!SpeechRec) {
+        setVoiceStatus('Voice input is supported in Chrome / Edge browsers.');
+        return;
+    }
+
+    if (isListeningVoice && voiceRecognition) {
+        voiceRecognition.stop();
+        return;
+    }
+
+    stopSpeaking();
+    voiceRecognition = new SpeechRec();
+    voiceRecognition.lang = getSpeechLocale();
+    voiceRecognition.interimResults = false;
+    voiceRecognition.maxAlternatives = 1;
+
+    voiceRecognition.onstart = () => {
+        isListeningVoice = true;
+        if (micBtn) micBtn.classList.add('listening');
+        setVoiceStatus('Listening... Speak your question now');
+    };
+
+    voiceRecognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript.trim();
+        if (transcript && input) {
+            input.value = transcript;
+            sendChatbotMessage();
+        }
+    };
+
+    voiceRecognition.onerror = () => {
+        setVoiceStatus('Could not hear clearly. Please tap mic and try again.');
+        setTimeout(() => setVoiceStatus(''), 2800);
+    };
+
+    voiceRecognition.onend = () => {
+        isListeningVoice = false;
+        if (micBtn) micBtn.classList.remove('listening');
+        setTimeout(() => setVoiceStatus(''), 600);
+    };
+
+    voiceRecognition.start();
+}
+
 function toggleChatbot() {
     const panel = document.getElementById('chatbotPanel');
     const input = document.getElementById('chatbotInput');
@@ -419,6 +554,9 @@ function toggleChatbot() {
     const isOpen = panel.classList.toggle('open');
     if (isOpen && input) {
         setTimeout(() => input.focus(), 60);
+    } else {
+        stopSpeaking();
+        if (isListeningVoice && voiceRecognition) voiceRecognition.stop();
     }
 }
 
@@ -449,15 +587,33 @@ async function sendChatbotMessage(event) {
         const res = await fetch('/api/chatbot/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: text })
+            body: JSON.stringify({ message: text, history: chatHistory.slice(-6) })
         });
         const data = await res.json();
+
+        chatHistory.push({ role: 'user', content: text });
+        if (data.reply) {
+            chatHistory.push({ role: 'assistant', content: data.reply });
+        }
 
         const botDiv = document.createElement('div');
         botDiv.className = 'chat-msg bot';
         const replyText = document.createElement('div');
+        replyText.style.whiteSpace = 'pre-line';
         replyText.textContent = data.reply;
         botDiv.appendChild(replyText);
+
+        const speakBtn = document.createElement('button');
+        speakBtn.type = 'button';
+        speakBtn.className = 'chat-speak-btn';
+        speakBtn.title = 'Listen';
+        speakBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Listen';
+        speakBtn.onclick = () => speakText(data.reply);
+        botDiv.appendChild(speakBtn);
+
+        if (voiceAutoSpeak && data.reply) {
+            speakText(data.reply);
+        }
 
         if (data.schemes && data.schemes.length) {
             const linksWrap = document.createElement('div');
@@ -485,6 +641,7 @@ async function sendChatbotMessage(event) {
     }
 }
 
+// --- Section: Email Alert Subscription ---
 async function submitSubscription(e) {
     e.preventDefault();
     const email = document.getElementById('subEmail').value.trim();
@@ -516,6 +673,7 @@ async function submitSubscription(e) {
     }
 }
 
+// --- Section: Sector Analytics Bar Chart (Chart.js) ---
 function renderAnalyticsChart() {
     const ctx = document.getElementById('schemeChart');
     if (!ctx) return;

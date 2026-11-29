@@ -1,0 +1,504 @@
+{% extends 'base.html' %}
+
+{% block title %}User Dashboard | Policy Connect{% endblock %}
+
+{% block content %}
+<div class="ud-shell">
+    <!-- Left Navy Sidebar -->
+    <aside class="ud-sidebar" aria-label="User Dashboard Sidebar">
+        <div class="ud-sidebar-brand">
+            <div class="ud-sidebar-emblem">
+                <svg viewBox="0 0 64 64" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="29" stroke="#FF9933" stroke-width="2.5" fill="#FFFFFF"/>
+                    <path d="M32 13L35 21H43L36.5 26L39 34L32 29L25 34L27.5 26L21 21H29L32 13Z" fill="#0B2C52"/>
+                    <rect x="20" y="38" width="24" height="4" rx="2" fill="#138808"/>
+                    <rect x="17" y="44" width="30" height="4" rx="2" fill="#0B2C52"/>
+                </svg>
+            </div>
+            <div>
+                <div class="ud-brand-name"><span>Policy</span><span class="ud-brand-orange">Connect</span></div>
+                <div class="ud-brand-sub">Government Schemes<br>One Smart Platform</div>
+            </div>
+        </div>
+
+        <nav class="ud-sidebar-nav">
+            <a href="?tab=overview" class="ud-nav-item {% if active_tab == 'overview' %}active{% endif %}">
+                <i class="fa-solid fa-house"></i> <span>{{ t.ud_dashboard }}</span>
+            </a>
+            <a href="{% url 'index' %}#categories" class="ud-nav-item">
+                <i class="fa-solid fa-table-cells-large"></i> <span>{{ t.ud_all_schemes }}</span>
+            </a>
+            <a href="?tab=notifications" class="ud-nav-item {% if active_tab == 'notifications' %}active{% endif %}">
+                <i class="fa-solid fa-bullhorn"></i> <span>{{ t.ud_new_updates }}</span>
+                {% if unread_count %}<span class="ud-side-badge">{{ unread_count }}</span>{% endif %}
+            </a>
+            <a href="{% url 'index' %}#eligibility" class="ud-nav-item">
+                <i class="fa-solid fa-shield-check"></i> <span>{{ t.ud_elig_checker }}</span>
+            </a>
+            <button type="button" class="ud-nav-item ud-nav-btn" onclick="toggleChatbot()">
+                <i class="fa-solid fa-robot"></i> <span>{{ t.ud_ai_assistant }}</span>
+            </button>
+
+            <div class="ud-nav-divider"></div>
+
+            <a href="{% url 'index' %}#compare" class="ud-nav-item">
+                <i class="fa-solid fa-scale-balanced"></i> <span>{{ t.ud_compare_policies }}</span>
+            </a>
+            <a href="?tab=saved" class="ud-nav-item {% if active_tab == 'saved' %}active{% endif %}">
+                <i class="fa-solid fa-bookmark"></i> <span>{{ t.ud_saved_policies }}</span>
+                {% if saved_count %}<span class="ud-side-badge ud-side-badge-green">{{ saved_count }}</span>{% endif %}
+            </a>
+            <a href="?tab=guide" class="ud-nav-item {% if active_tab == 'guide' %}active{% endif %}">
+                <i class="fa-solid fa-book-open"></i> <span>{{ t.ud_app_guide }}</span>
+            </a>
+            <a href="?tab=profile" class="ud-nav-item {% if active_tab == 'profile' %}active{% endif %}">
+                <i class="fa-solid fa-user"></i> <span>{{ t.ud_my_profile }}</span>
+            </a>
+            <a href="{% url 'index' %}#about" class="ud-nav-item">
+                <i class="fa-solid fa-circle-info"></i> <span>{{ t.ud_about_us }}</span>
+            </a>
+            <a href="{% url 'user_logout' %}" class="ud-nav-item ud-nav-logout">
+                <i class="fa-solid fa-right-from-bracket"></i> <span>{{ t.sign_out }}</span>
+            </a>
+        </nav>
+
+        <div class="ud-sidebar-tricolor">
+            <div class="ud-tri-saffron"></div>
+            <div class="ud-tri-white"></div>
+            <div class="ud-tri-green"></div>
+        </div>
+    </aside>
+
+    <!-- Main Dashboard Workspace -->
+    <div class="ud-main">
+        <!-- Top Search & User Strip -->
+        <div class="ud-topbar">
+            <button type="button" class="ud-search-trigger" onclick="openGlobalSearch()">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span>{{ t.ud_search_placeholder }}</span>
+            </button>
+
+            <div class="ud-topbar-right">
+                <a href="?tab=notifications" class="ud-bell-btn" title="Notification History">
+                    <i class="fa-regular fa-bell"></i>
+                    {% if unread_count %}<span class="ud-bell-badge">{{ unread_count }}</span>{% endif %}
+                </a>
+                <a href="?tab=profile" class="ud-user-pill">
+                    <span class="ud-user-avatar">
+                        {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+                    </span>
+                    <span class="ud-user-info">
+                        <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+                        <small>{{ profile.citizen_group }} • User</small>
+                    </span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Welcome Banner -->
+        <div class="ud-welcome-banner">
+            <div class="ud-welcome-left">
+                <div class="ud-chakra-badge" aria-hidden="true">
+                    <i class="fa-solid fa-dharmachakra"></i>
+                </div>
+                <div>
+                    <h1>{{ t.ud_welcome_back }} <span>{{ request.user.first_name|default:request.user.username }}</span>! 👋</h1>
+                    <p>{{ t.ud_welcome_sub }}</p>
+                </div>
+            </div>
+            <div class="ud-welcome-right">
+                <div class="ud-tagline">{{ t.ud_tagline_1 }}<br><strong>{{ t.ud_tagline_2 }} 🇮🇳</strong></div>
+            </div>
+        </div>
+
+        {% if messages %}
+        <div class="dash-messages">
+            {% for msg in messages %}
+            <div class="dash-alert dash-alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- User Dashboard 4-Card Hub -->
+        <div class="ud-hub-box">
+            <div class="ud-hub-header">
+                <div><i class="fa-solid fa-users"></i> {{ t.user_dashboard }}</div>
+                <span class="ud-last-login">
+                    <i class="fa-regular fa-clock"></i>
+                    {{ t.ud_last_login }} {{ request.user.last_login|date:"d M Y • h:i A"|default:t.ud_active_session }}
+                </span>
+            </div>
+
+            <div class="ud-action-cards">
+                <div class="ud-action-card ud-card-blue {% if active_tab == 'profile' %}ud-card-ring{% endif %}">
+                    <div class="ud-card-icon"><i class="fa-solid fa-user"></i></div>
+                    <h3>{{ t.ud_my_profile }}</h3>
+                    <p>{{ t.ud_view_profile_desc }}</p>
+                    <a href="?tab=profile" class="ud-card-btn ud-btn-blue">{{ t.ud_view_profile_btn }} &rarr;</a>
+                </div>
+
+                <div class="ud-action-card ud-card-green {% if active_tab == 'saved' %}ud-card-ring{% endif %}">
+                    <div class="ud-card-icon"><i class="fa-solid fa-bookmark"></i></div>
+                    <h3>{{ t.ud_saved_policies }}</h3>
+                    <p>{{ t.ud_saved_desc }} ({{ saved_count }})</p>
+                    <a href="?tab=saved" class="ud-card-btn ud-btn-green">{{ t.ud_view_saved_btn }} &rarr;</a>
+                </div>
+
+                <div class="ud-action-card ud-card-orange {% if active_tab == 'notifications' %}ud-card-ring{% endif %}">
+                    <div class="ud-card-icon"><i class="fa-solid fa-bell"></i></div>
+                    <h3>{{ t.ud_notif_history }}</h3>
+                    <p>{{ t.ud_notif_desc }} ({{ unread_count }})</p>
+                    <a href="?tab=notifications" class="ud-card-btn ud-btn-orange">{{ t.ud_view_notif_btn }} &rarr;</a>
+                </div>
+
+                <div class="ud-action-card ud-card-purple {% if active_tab == 'guide' %}ud-card-ring{% endif %}">
+                    <div class="ud-card-icon"><i class="fa-solid fa-file-lines"></i></div>
+                    <h3>{{ t.ud_app_guide }}</h3>
+                    <p>{{ t.ud_guide_desc }}</p>
+                    <a href="?tab=guide" class="ud-card-btn ud-btn-purple">{{ t.ud_view_guide_btn }} &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: OVERVIEW (Bottom 3-Column Row matching Mockup) -->
+        {% if active_tab == 'overview' %}
+        <div class="ud-bottom-grid">
+            <!-- Recent Activity -->
+            <div class="ud-panel-card">
+                <div class="ud-panel-head">
+                    <h4><i class="fa-solid fa-bolt"></i> {{ t.ud_recent_activity }}</h4>
+                    <a href="?tab=saved">{{ t.ud_view_all }} &rarr;</a>
+                </div>
+                <div class="ud-activity-list">
+                    {% for sp in saved_policies|slice:":2" %}
+                    <div class="ud-activity-item">
+                        <span class="ud-act-icon ud-act-green"><i class="fa-solid fa-circle-check"></i></span>
+                        <div>
+                            <strong>{{ sp.scheme.title|truncatechars:34 }} saved</strong>
+                            <small>{{ sp.saved_at|date:"d M Y, h:i A" }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% for n in notifications|slice:":2" %}
+                    <div class="ud-activity-item">
+                        <span class="ud-act-icon ud-act-orange"><i class="fa-solid fa-bell"></i></span>
+                        <div>
+                            <strong>{{ n.title|truncatechars:36 }}</strong>
+                            <small>{{ n.created_at|date:"d M Y" }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not saved_policies and not notifications %}
+                    <p class="dash-empty">No recent activity yet. Bookmark a scheme to see it here!</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Latest Updates -->
+            <div class="ud-panel-card">
+                <div class="ud-panel-head">
+                    <h4><i class="fa-solid fa-bullhorn"></i> {{ t.ud_latest_updates }}</h4>
+                    <a href="?tab=notifications">{{ t.ud_view_all }} &rarr;</a>
+                </div>
+                {% if latest_update_scheme %}
+                <div class="ud-latest-update-box">
+                    <div class="ud-update-badge"><i class="fa-solid fa-landmark"></i> {{ latest_update_scheme.level }}</div>
+                    <h5>{{ latest_update_scheme.title }}</h5>
+                    <p>{{ latest_update_scheme.update_note|default:latest_update_scheme.benefits|truncatechars:125 }}</p>
+                    <a href="{% url 'scheme_detail' latest_update_scheme.id %}" class="ud-card-btn ud-btn-blue">{{ t.ud_read_more }} &rarr;</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Need Help? HelpAI -->
+            <div class="ud-panel-card ud-help-card">
+                <div class="ud-help-icon">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <h4>{{ t.ud_need_help }}</h4>
+                <p>{{ t.ud_need_help_desc }}</p>
+                <button type="button" class="ud-card-btn ud-btn-navy" onclick="toggleChatbot()">
+                    {{ t.ud_chat_helpai }} <i class="fa-solid fa-comment-dots"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB: MY PROFILE -->
+        {% elif active_tab == 'profile' %}
+        <div class="ud-subpage-bar">
+            <a href="?tab=overview" class="btn btn-sm btn-outline">&larr; {{ t.ud_back_overview }}</a>
+        </div>
+        <div class="dash-grid-2">
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h3><i class="fa-solid fa-id-card"></i> {{ t.ud_profile_details }}</h3>
+                    <span class="dash-chip">{{ t.ud_saved_to_account }}</span>
+                </div>
+                <form method="post" class="dash-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_profile">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>{{ t.ud_first_name }}</label>
+                            <input type="text" name="first_name" value="{{ request.user.first_name }}" placeholder="{{ t.ud_first_name }}">
+                        </div>
+                        <div class="form-group">
+                            <label>{{ t.ud_last_name }}</label>
+                            <input type="text" name="last_name" value="{{ request.user.last_name }}" placeholder="{{ t.ud_last_name }}">
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>{{ t.ud_email }}</label>
+                            <input type="email" name="email" value="{{ request.user.email }}" placeholder="email@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label>{{ t.ud_mobile }}</label>
+                            <input type="text" name="phone" value="{{ profile.phone }}" placeholder="+91 98XXXXXXXX">
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>{{ t.ud_state }}</label>
+                            <input type="text" name="state" value="{{ profile.state }}">
+                        </div>
+                        <div class="form-group">
+                            <label>{{ t.ud_district }}</label>
+                            <input type="text" name="district" value="{{ profile.district }}" placeholder="e.g. Bhopal">
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>{{ t.ud_citizen_cat }}</label>
+                            <select name="citizen_group">
+                                {% for val, label in group_choices %}
+                                <option value="{{ val }}" {% if profile.citizen_group == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>{{ t.ud_annual_income }}</label>
+                            <input type="number" name="annual_income" value="{{ profile.annual_income }}" min="0" step="10000">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-floppy-disk"></i> {{ t.ud_save_profile }}
+                    </button>
+                </form>
+            </div>
+
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h3><i class="fa-solid fa-wand-magic-sparkles"></i> {{ t.ud_recommended }}</h3>
+                    <span class="dash-chip dash-chip-green">{{ t.ud_based_profile }}</span>
+                </div>
+                {% if recommended_schemes %}
+                <div class="dash-mini-list">
+                    {% for s in recommended_schemes %}
+                    <div class="dash-mini-item">
+                        <div>
+                            <a href="{% url 'scheme_detail' s.id %}" class="mini-title">{{ s.title }}</a>
+                            <div class="mini-meta">
+                                <span>{{ s.level }}</span> • <span>{{ s.target_group }}</span> • <span>{{ s.category.name }}</span>
+                            </div>
+                        </div>
+                        <a href="{% url 'scheme_detail' s.id %}" class="btn btn-sm btn-outline">View</a>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="dash-empty">Update your citizen category and income to see matched schemes.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- TAB: MY SAVED POLICIES -->
+        {% elif active_tab == 'saved' %}
+        <div class="ud-subpage-bar">
+            <a href="?tab=overview" class="btn btn-sm btn-outline">&larr; {{ t.ud_back_overview }}</a>
+        </div>
+        <div class="dash-card">
+            <div class="dash-card-header">
+                <h3><i class="fa-solid fa-bookmark"></i> {{ t.ud_saved_policies }} ({{ saved_count }})</h3>
+                <a href="{% url 'index' %}#categories" class="btn btn-sm btn-primary">{{ t.ud_discover_more }}</a>
+            </div>
+
+            {% if saved_policies %}
+            <div class="saved-grid">
+                {% for item in saved_policies %}
+                <div class="saved-policy-card">
+                    <div class="saved-card-top">
+                        <span class="badge-level">{{ item.scheme.level }}</span>
+                        <span class="badge-cat">{{ item.scheme.category.name }}</span>
+                    </div>
+                    <h4><a href="{% url 'scheme_detail' item.scheme.id %}">{{ item.scheme.title }}</a></h4>
+                    <p class="saved-ministry"><i class="fa-solid fa-building-columns"></i> {{ item.scheme.ministry }}</p>
+                    <p class="saved-benefits">{{ item.scheme.benefits|truncatechars:140 }}</p>
+
+                    <form method="post" class="saved-note-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="update_note">
+                        <input type="hidden" name="saved_id" value="{{ item.id }}">
+                        <input type="text" name="notes" value="{{ item.notes }}" placeholder="Add personal note (e.g. docs ready)...">
+                        <button type="submit" class="btn btn-sm btn-outline" title="Save Note"><i class="fa-solid fa-check"></i></button>
+                    </form>
+
+                    <div class="saved-card-actions">
+                        <a href="{% url 'scheme_detail' item.scheme.id %}" class="btn btn-sm btn-primary">
+                            <i class="fa-solid fa-eye"></i> Full Details
+                        </a>
+                        <a href="{{ item.scheme.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-green">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Official Apply
+                        </a>
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="remove_saved">
+                            <input type="hidden" name="saved_id" value="{{ item.id }}">
+                            <button type="submit" class="btn btn-sm btn-danger-outline" title="Remove Bookmark">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="dash-empty-box">
+                <i class="fa-regular fa-bookmark"></i>
+                <h4>No Saved Policies Yet</h4>
+                <p>Explore government schemes and click the <strong>Save Policy</strong> button on any scheme to keep it here.</p>
+                <a href="{% url 'index' %}#categories" class="btn btn-primary">Explore All Schemes</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- TAB: NOTIFICATION HISTORY -->
+        {% elif active_tab == 'notifications' %}
+        <div class="ud-subpage-bar">
+            <a href="?tab=overview" class="btn btn-sm btn-outline">&larr; {{ t.ud_back_overview }}</a>
+        </div>
+        <div class="dash-card">
+            <div class="dash-card-header">
+                <h3><i class="fa-solid fa-bell"></i> {{ t.ud_notif_history }}</h3>
+                {% if unread_count > 0 %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="mark_all_read">
+                    <button type="submit" class="btn btn-sm btn-outline">
+                        <i class="fa-solid fa-check-double"></i> {{ t.ud_mark_all_read }}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            {% if notifications %}
+            <div class="notif-list">
+                {% for n in notifications %}
+                <div class="notif-item {% if n.id not in read_ids %}notif-unread{% endif %}">
+                    <div class="notif-icon notif-type-{{ n.notif_type }}">
+                        {% if n.notif_type == 'deadline' %}
+                        <i class="fa-solid fa-clock"></i>
+                        {% elif n.notif_type == 'scheme_update' %}
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        {% else %}
+                        <i class="fa-solid fa-bullhorn"></i>
+                        {% endif %}
+                    </div>
+                    <div class="notif-body">
+                        <div class="notif-title-row">
+                            <strong>{{ n.title }}</strong>
+                            {% if n.id not in read_ids %}
+                            <span class="notif-new-pill">NEW</span>
+                            {% endif %}
+                            <span class="notif-date">{{ n.created_at|date:"d M Y, h:i A" }}</span>
+                        </div>
+                        <p>{{ n.message }}</p>
+                        <div class="notif-actions">
+                            {% if n.scheme %}
+                            <a href="{% url 'scheme_detail' n.scheme.id %}" class="btn btn-sm btn-primary">View Scheme</a>
+                            {% endif %}
+                            {% if n.id not in read_ids %}
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="mark_single_read">
+                                <input type="hidden" name="notif_id" value="{{ n.id }}">
+                                <button type="submit" class="btn btn-sm btn-outline">Mark Read</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="dash-empty">No notifications available right now.</p>
+            {% endif %}
+        </div>
+
+        <!-- TAB: APPLICATION GUIDE -->
+        {% elif active_tab == 'guide' %}
+        <div class="ud-subpage-bar">
+            <a href="?tab=overview" class="btn btn-sm btn-outline">&larr; {{ t.ud_back_overview }}</a>
+        </div>
+        <div class="dash-card">
+            <div class="dash-card-header">
+                <h3><i class="fa-solid fa-file-lines"></i> {{ t.ud_guide_heading }}</h3>
+                <span class="dash-chip dash-chip-green">Verified Citizen Workflow</span>
+            </div>
+
+            <div class="guide-steps-grid">
+                <div class="guide-step-card">
+                    <span class="step-num">01</span>
+                    <h4><i class="fa-solid fa-magnifying-glass"></i> Discover &amp; Check Eligibility</h4>
+                    <p>Use PolicyConnect's Eligibility Checker or your Profile recommendations to confirm age, income ceiling, state residency, and citizen category.</p>
+                </div>
+                <div class="guide-step-card">
+                    <span class="step-num">02</span>
+                    <h4><i class="fa-solid fa-folder-open"></i> Prepare &amp; Verify Documents</h4>
+                    <p>Keep scanned PDF/JPG copies ready in DigiLocker: Aadhaar Card, Income Certificate, Caste/Domicile Certificate, Bank Passbook (NPCI seeded), and Samagra ID.</p>
+                </div>
+                <div class="guide-step-card">
+                    <span class="step-num">03</span>
+                    <h4><i class="fa-solid fa-globe"></i> Apply on Official .gov.in Portal</h4>
+                    <p>Always click the verified <strong>Official Portal</strong> link from PolicyConnect (<code>myscheme.gov.in</code>, <code>pmkisan.gov.in</code>, <code>jansamarth.in</code>) and complete e-KYC via Aadhaar OTP.</p>
+                </div>
+                <div class="guide-step-card">
+                    <span class="step-num">04</span>
+                    <h4><i class="fa-solid fa-receipt"></i> Save Receipt &amp; Track DBT</h4>
+                    <p>Download the acknowledgement slip with your Application ID. Track disbursement status on the official portal or PFMS (<code>pfms.nic.in</code>).</p>
+                </div>
+            </div>
+
+            <div class="guide-checklist-box">
+                <h4><i class="fa-solid fa-list-check"></i> Essential Documents Checklist</h4>
+                <div class="checklist-items">
+                    <span><i class="fa-solid fa-circle-check"></i> Aadhaar Card (Mobile Linked for OTP e-KYC)</span>
+                    <span><i class="fa-solid fa-circle-check"></i> Bank Account with Aadhaar / NPCI DBT Seeding</span>
+                    <span><i class="fa-solid fa-circle-check"></i> Income &amp; Domicile Certificate (State Tehsil / e-District)</span>
+                    <span><i class="fa-solid fa-circle-check"></i> Samagra ID (For Madhya Pradesh State Schemes)</span>
+                    <span><i class="fa-solid fa-circle-check"></i> Passport-size Photograph &amp; Active Mobile Number</span>
+                    <span><i class="fa-solid fa-circle-check"></i> Category / Education / Land Records (Scheme-specific)</span>
+                </div>
+            </div>
+
+            {% if saved_policies %}
+            <div class="guide-saved-steps">
+                <h4><i class="fa-solid fa-bookmark"></i> Application Steps for Your Saved Policies</h4>
+                {% for item in saved_policies %}
+                <div class="guide-scheme-row">
+                    <div>
+                        <strong>{{ item.scheme.title }}</strong>
+                        <pre class="guide-pre">{{ item.scheme.apply_procedure }}</pre>
+                    </div>
+                    <a href="{{ item.scheme.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-green">
+                        Open Official Portal <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

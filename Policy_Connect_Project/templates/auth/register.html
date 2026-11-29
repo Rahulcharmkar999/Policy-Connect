@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Register | Policy Connect{% endblock %}
+
+{% block content %}
+<!-- Section: Citizen Registration Form -->
+<div class="auth-wrapper">
+    <div class="auth-card auth-card-wide">
+        <div class="auth-header">
+            <div class="auth-icon-badge auth-icon-green">
+                <i class="fa-solid fa-user-plus"></i>
+            </div>
+            <h2>Create Citizen Account</h2>
+            <p>Register to bookmark government policies, get personalized scheme matches, and track notification history.</p>
+        </div>
+
+        {% if messages %}
+        <div class="dash-messages">
+            {% for msg in messages %}
+            <div class="dash-alert dash-alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="id_first_name">First Name</label>
+                    <input type="text" id="id_first_name" name="first_name" placeholder="e.g. Rahul">
+                </div>
+                <div class="form-group">
+                    <label for="id_last_name">Last Name</label>
+                    <input type="text" id="id_last_name" name="last_name" placeholder="e.g. Sharma">
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="id_username">Username *</label>
+                    <input type="text" id="id_username" name="username" required placeholder="Choose a username">
+                </div>
+                <div class="form-group">
+                    <label for="id_email">Email Address</label>
+                    <input type="email" id="id_email" name="email" placeholder="you@example.com">
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="id_citizen_group">Citizen Category</label>
+                    <select id="id_citizen_group" name="citizen_group">
+                        {% for val, label in group_choices %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="id_state">State</label>
+                    <input type="text" id="id_state" name="state" value="Madhya Pradesh">
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="id_password">Password *</label>
+                    <input type="password" id="id_password" name="password" required placeholder="Create a password">
+                </div>
+                <div class="form-group">
+                    <label for="id_confirm_password">Confirm Password *</label>
+                    <input type="password" id="id_confirm_password" name="confirm_password" required placeholder="Repeat password">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fa-solid fa-user-check"></i> Create Account &amp; Open Dashboard
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already have an account? <a href="{% url 'user_login' %}">Sign In here</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

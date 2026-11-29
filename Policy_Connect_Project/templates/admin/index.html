@@ -3,6 +3,7 @@
 
 {% block content %}
 {% get_portal_db_stats as db %}
+<!-- Section: Admin Live Database Overview & KPIs -->
 <div style="margin-bottom:24px; background:#ffffff; border:1px solid #d1d5db; border-top:4px solid #0B2C52; border-radius:10px; padding:20px; box-shadow:0 2px 10px rgba(0,0,0,0.05);">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
         <div>
@@ -43,8 +44,14 @@
             <div style="font-size:24px; font-weight:800; color:#0F172A;">{{ db.slides_count }}</div>
             <div style="font-size:11px; color:#475569;">Home Banner Carousel</div>
         </div>
+        <div style="background:#ECFEFF; border:1px solid #A5F3FC; border-radius:8px; padding:12px;">
+            <div style="font-size:11px; font-weight:700; color:#155E75; text-transform:uppercase;">Registered Users</div>
+            <div style="font-size:24px; font-weight:800; color:#0E7490;">{{ db.users_count }}</div>
+            <div style="font-size:11px; color:#475569;">Saved Policies: {{ db.saved_policies_count }}</div>
+        </div>
     </div>
 
+    <!-- Section: Recent Database Schemes Table -->
     <h3 style="margin:0 0 8px; font-size:14px; color:#0B2C52;">Database Schemes Snapshot (Click any row to edit)</h3>
     <div style="overflow-x:auto;">
         <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
@@ -71,6 +78,48 @@
                         <a href="{{ s.official_url }}" target="_blank" rel="noopener noreferrer">{{ s.official_url }}</a>
                     </td>
                     <td style="padding:7px 8px; border:1px solid #E2E8F0;">{% if s.is_new_update %}Yes{% else %}No{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Section: Registered Users & Citizen Profiles Table -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:22px 0 8px;">
+        <h3 style="margin:0; font-size:14px; color:#0B2C52;">Registered Users &amp; Citizen Profiles (Click username to view/edit)</h3>
+        <a href="/admin/auth/user/" style="font-size:12px; font-weight:600; color:#0B2C52;">View All Users &rarr;</a>
+    </div>
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+            <thead>
+                <tr style="background:#F1F5F9; text-align:left; color:#0B2C52;">
+                    <th style="padding:8px; border:1px solid #E2E8F0;">Username</th>
+                    <th style="padding:8px; border:1px solid #E2E8F0;">Full Name</th>
+                    <th style="padding:8px; border:1px solid #E2E8F0;">Email</th>
+                    <th style="padding:8px; border:1px solid #E2E8F0;">Mobile</th>
+                    <th style="padding:8px; border:1px solid #E2E8F0;">Category</th>
+                    <th style="padding:8px; border:1px solid #E2E8F0;">State / District</th>
+                    <th style="padding:8px; border:1px solid #E2E8F0;">Saved Schemes</th>
+                    <th style="padding:8px; border:1px solid #E2E8F0;">Role</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in db.recent_users %}
+                <tr>
+                    <td style="padding:7px 8px; border:1px solid #E2E8F0; font-weight:600;">
+                        <a href="/admin/auth/user/{{ u.id }}/change/">{{ u.username }}</a>
+                    </td>
+                    <td style="padding:7px 8px; border:1px solid #E2E8F0;">{{ u.get_full_name|default:"—" }}</td>
+                    <td style="padding:7px 8px; border:1px solid #E2E8F0;">{{ u.email|default:"—" }}</td>
+                    <td style="padding:7px 8px; border:1px solid #E2E8F0;">{% if u.profile and u.profile.phone %}{{ u.profile.phone }}{% else %}—{% endif %}</td>
+                    <td style="padding:7px 8px; border:1px solid #E2E8F0;">{% if u.profile %}{{ u.profile.citizen_group }}{% else %}All{% endif %}</td>
+                    <td style="padding:7px 8px; border:1px solid #E2E8F0;">{% if u.profile %}{{ u.profile.state }}{% if u.profile.district %}, {{ u.profile.district }}{% endif %}{% else %}—{% endif %}</td>
+                    <td style="padding:7px 8px; border:1px solid #E2E8F0; text-align:center;">{{ u.saved_count }}</td>
+                    <td style="padding:7px 8px; border:1px solid #E2E8F0;">{% if u.is_staff %}Admin{% else %}Citizen{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="padding:10px; border:1px solid #E2E8F0; text-align:center; color:#64748B;">No registered users yet.</td>
                 </tr>
                 {% endfor %}
             </tbody>

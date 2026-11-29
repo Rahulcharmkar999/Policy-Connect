@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1600" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F3FF"/>
+      <stop offset="55%" stop-color="#EDE9FE"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="520" fill="url(#bg)"/>
+  <circle cx="1340" cy="150" r="140" fill="#C4B5FD" fill-opacity="0.32"/>
+  <circle cx="1150" cy="370" r="120" fill="#93C5FD" fill-opacity="0.28"/>
+  <!-- Open Book & Graduation Cap -->
+  <g transform="translate(1050,150)" opacity="0.82">
+    <!-- Open Book -->
+    <path d="M40 210 C95 185 165 185 210 212 C255 185 325 185 380 210 V300 C325 276 255 276 210 302 C165 276 95 276 40 300 Z" fill="#FFFFFF" stroke="#6D28D9" stroke-width="3.5"/>
+    <line x1="210" y1="212" x2="210" y2="302" stroke="#6D28D9" stroke-width="3"/>
+    <line x1="72" y1="230" x2="178" y2="230" stroke="#DDD6FE" stroke-width="4" stroke-linecap="round"/>
+    <line x1="72" y1="252" x2="178" y2="252" stroke="#DDD6FE" stroke-width="4" stroke-linecap="round"/>
+    <line x1="242" y1="230" x2="348" y2="230" stroke="#DDD6FE" stroke-width="4" stroke-linecap="round"/>
+    <line x1="242" y1="252" x2="348" y2="252" stroke="#DDD6FE" stroke-width="4" stroke-linecap="round"/>
+    <!-- Graduation Cap -->
+    <path d="M210 35 L335 88 L210 142 L85 88 Z" fill="#0B2C52"/>
+    <path d="M135 112 V156 C135 174 285 174 285 156 V112" fill="#1E3A8A"/>
+    <line x1="335" y1="88" x2="335" y2="152" stroke="#F59E0B" stroke-width="4"/>
+    <circle cx="335" cy="158" r="8" fill="#F59E0B"/>
+  </g>
+  <!-- Knowledge Nodes -->
+  <circle cx="960" cy="140" r="10" fill="#7C3AED" fill-opacity="0.35"/>
+  <circle cx="1440" cy="240" r="12" fill="#2563EB" fill-opacity="0.3"/>
+  <path d="M960 140 L1080 190 M1380 180 L1440 240" stroke="#7C3AED" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="6 6"/>
+</svg>

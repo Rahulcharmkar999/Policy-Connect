@@ -1,6 +1,8 @@
+from django.conf import settings
 from django.db import models
 
 
+# --- Section: Scheme Category Model ---
 class Category(models.Model):
     name = models.CharField(max_length=150)
     slug = models.SlugField(unique=True)
@@ -14,6 +16,7 @@ class Category(models.Model):
         return f"{self.name} ({self.total_count})"
 
 
+# --- Section: Government Scheme Model ---
 class Scheme(models.Model):
     LEVEL_CHOICES = [
         ('Central', 'Central Government'),
@@ -39,6 +42,8 @@ class Scheme(models.Model):
     documents = models.TextField()
     apply_procedure = models.TextField()
     official_url = models.URLField(default='https://www.myscheme.gov.in/')
+    document_file = models.FileField(upload_to='scheme_docs/', blank=True, null=True)
+    is_published = models.BooleanField(default=True)
     is_new_update = models.BooleanField(default=False)
     update_note = models.CharField(max_length=255, blank=True, default='')
     updated_at = models.DateField(auto_now=True)
@@ -47,6 +52,7 @@ class Scheme(models.Model):
         return self.title
 
 
+# --- Section: Email Alert Subscriber Model ---
 class Subscriber(models.Model):
     email = models.EmailField(unique=True)
     preferred_category = models.CharField(max_length=150, default='All')
@@ -56,6 +62,7 @@ class Subscriber(models.Model):
         return self.email
 
 
+# --- Section: Home Hero Carousel Slide Model ---
 class HeroSlide(models.Model):
     THEME_CHOICES = [
         ('slide-theme-1', 'Sky Blue & Warm Gold'),
@@ -87,6 +94,7 @@ class HeroSlide(models.Model):
         return f"{self.order}. {self.title}"
 
 
+# --- Section: Singleton Website Settings Model ---
 class SiteSettings(models.Model):
     topbar_text = models.CharField(
         max_length=200,
@@ -141,3 +149,67 @@ class SiteSettings(models.Model):
     def get_solo(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+
+# --- Section: Citizen User Profile Model ---
+class UserProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
+    phone = models.CharField(max_length=20, blank=True, default='')
+    state = models.CharField(max_length=80, default='Madhya Pradesh')
+    district = models.CharField(max_length=80, blank=True, default='')
+    citizen_group = models.CharField(max_length=100, choices=Scheme.GROUP_CHOICES, default='All')
+    annual_income = models.IntegerField(default=300000, help_text="Annual family income in INR")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Profile: {self.user.username}"
+
+
+# --- Section: Saved / Bookmarked Policy Model ---
+class SavedPolicy(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_policies')
+    scheme = models.ForeignKey(Scheme, on_delete=models.CASCADE, related_name='saved_by_users')
+    notes = models.CharField(max_length=255, blank=True, default='')
+    saved_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'scheme')
+        ordering = ['-saved_at']
+        verbose_name_plural = "Saved Policies"
+
+    def __str__(self):
+        return f"{self.user.username} -> {self.scheme.title}"
+
+
+# --- Section: Portal Notification & Read Tracking Models ---
+class PortalNotification(models.Model):
+    TYPE_CHOICES = [
+        ('scheme_update', 'Scheme Update'),
+        ('announcement', 'Portal Announcement'),
+        ('deadline', 'Deadline Alert'),
+    ]
+
+    title = models.CharField(max_length=200)
+    message = models.TextField()
+    scheme = models.ForeignKey(Scheme, null=True, blank=True, on_delete=models.SET_NULL, related_name='notifications')
+    notif_type = models.CharField(max_length=30, choices=TYPE_CHOICES, default='announcement')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.title
+
+
+class UserNotificationRead(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='read_notifications')
+    notification = models.ForeignKey(PortalNotification, on_delete=models.CASCADE, related_name='read_by')
+    read_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'notification')
+
+    def __str__(self):
+        return f"{self.user.username} read {self.notification.title}"

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}{{ category.name }} {{ t.schemes_count_label }} — {{ site_settings.site_name|default:"Policy Connect" }}{% endblock %}
 
@@ -8,13 +9,66 @@
 </a>
 {% endblock %}
 
+{% block hero %}
+<!-- Section: Category Hero Banner -->
+<section class="cat-hero-banner {{ category_banner.theme }}" aria-label="{{ category.name }} Banner">
+    <div class="cat-hero-bg-img" style="background-image: url('{% static category_banner.bg_image %}');" aria-hidden="true"></div>
+    <div class="cat-hero-overlay" aria-hidden="true"></div>
+    <div class="cat-hero-inner">
+        <div class="cat-hero-content">
+            <div class="slide-gov-strip">
+                <span><i class="fa-solid {{ category.icon }}"></i> {{ category_banner.kicker }}</span>
+            </div>
+            <h1>{{ category.name }}</h1>
+            <p>{{ category_banner.subtitle }}</p>
+            <div class="slide-features">
+                {% for feat_icon, feat_label in category_banner.highlights %}
+                <div class="slide-feat">
+                    <i class="fa-solid {{ feat_icon }}"></i>
+                    <span>{{ feat_label }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="slide-actions">
+                <a href="{{ primary_official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-accent">
+                    <i class="fa-solid fa-globe"></i> {{ t.official_website }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+                <a href="#categorySchemeList" class="btn btn-outline">
+                    <i class="fa-solid fa-layer-group"></i> {{ t.view_all_schemes }}
+                </a>
+            </div>
+        </div>
+        <div class="cat-hero-visual">
+            <div class="cat-hero-stat-card">
+                <div class="cat-hero-icon-badge">
+                    <i class="fa-solid {{ category.icon }}"></i>
+                </div>
+                <div class="cat-hero-stat-nums">
+                    <div>
+                        <strong>{{ category.total_count }}</strong>
+                        <span>{{ t.total_indexed }}</span>
+                    </div>
+                    <div class="cat-stat-divider"></div>
+                    <div>
+                        <strong>{{ schemes|length }}</strong>
+                        <span>{{ t.important_sector }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
 {% block content %}
+    <!-- Section: Breadcrumb Navigation -->
     <div class="breadcrumb">
         <a href="{% url 'index' %}"><i class="fa-solid fa-house"></i> {{ t.nav_home }}</a>
         <span>/</span>
         <span>{{ category.name }}</span>
     </div>
 
+    <!-- Section: Category Schemes Explorer & Search -->
     <section class="explorer-panel">
         <div class="detail-header-bar" style="padding-bottom:16px; border-bottom:1px solid var(--border);">
             <div class="category-banner" style="padding-bottom:0; border-bottom:none;">
@@ -111,15 +165,16 @@
     </section>
 
     <!-- Latest & Important Government Schemes for this Category -->
+    <!-- Section: Category Schemes Explorer & Search -->
     <section class="explorer-panel">
         <div class="explorer-top">
             <div>
                 <h2 class="explorer-heading"><i class="fa-solid fa-bolt" style="color:var(--accent);"></i> {{ t.latest_important_title }}</h2>
                 <p class="explorer-status">{{ t.active_high_priority }} <strong>{{ category.name }}</strong></p>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="showAllCategorySchemes()">
-                {{ t.view_all_schemes }} <i class="fa-solid fa-arrow-right"></i>
-            </button>
+            <a href="{{ category_banner.gov_all_schemes_url|default:primary_official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                {{ t.view_all_schemes }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
         </div>
 
         <div class="scheme-list">

@@ -109,6 +109,32 @@
                         {% endfor %}
                     </div>
                 </div>
+
+                <!-- Top-Right Sign In / User Profile Button -->
+                {% if request.user.is_authenticated %}
+                {% if request.user.is_staff %}
+                <a href="{% url 'admin_dashboard' %}" class="nav-topright-auth"
+                   style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;text-decoration:none;font-weight:700;font-size:0.84rem;margin-left:4px;white-space:nowrap;"
+                   title="Open Admin Dashboard">
+                    <i class="fa-solid fa-shield-halved"></i> {{ t.admin_btn }}
+                </a>
+                {% endif %}
+                <a href="{% url 'user_dashboard' %}" class="nav-profile-btn nav-topright-auth"
+                   style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:#EFF6FF;border:1px solid #BFDBFE;color:#0B2C52;text-decoration:none;font-weight:700;font-size:0.85rem;margin-left:4px;white-space:nowrap;"
+                   title="User Profile &amp; Dashboard ({{ request.user.get_full_name|default:request.user.username }})">
+                    <span class="nav-profile-avatar"
+                          style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#F97316,#EA580C);color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:800;">
+                        {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+                    </span>
+                    <span class="nav-profile-name" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ request.user.first_name|default:request.user.username }}</span>
+                </a>
+                {% else %}
+                <a href="{% url 'user_login' %}" class="nav-link nav-signin-link nav-topright-auth"
+                   style="background:#16A34A;color:#FFFFFF;border-radius:999px;padding:7px 16px;font-weight:700;font-size:0.86rem;text-decoration:none;margin-left:4px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;"
+                   title="{{ t.sign_in }}">
+                    <i class="fa-solid fa-right-to-bracket"></i> {{ t.sign_in }}
+                </a>
+                {% endif %}
             </nav>
         </div>
     </header>
@@ -116,6 +142,7 @@
     {% block ticker %}{% endblock %}
     {% block hero %}{% endblock %}
 
+    <!-- Section: Main Page Content -->
     <main id="main-content" class="container">
         {% block content %}{% endblock %}
     </main>
@@ -160,6 +187,8 @@
                     <li><a href="{% url 'index' %}#categories"><i class="fa-solid fa-angle-right"></i> {{ t.footer_browse_sectors }}</a></li>
                     <li><a href="{% url 'index' %}#about"><i class="fa-solid fa-angle-right"></i> {{ t.footer_about }}</a></li>
                     <li><a href="javascript:void(0)" onclick="openGlobalSearch()"><i class="fa-solid fa-angle-right"></i> {{ t.footer_search_all }}</a></li>
+                    <li><a href="{% url 'user_dashboard' %}"><i class="fa-solid fa-angle-right"></i> {{ t.user_dashboard }}</a></li>
+                    <li><a href="{% url 'admin_dashboard' %}"><i class="fa-solid fa-angle-right"></i> {{ t.admin_dashboard }}</a></li>
                     <li><a href="/admin/"><i class="fa-solid fa-angle-right"></i> {{ t.footer_admin }}</a></li>
                 </ul>
             </div>
@@ -175,10 +204,27 @@
                 </ul>
             </div>
 
-            <div class="footer-col">
+            <div class="footer-col" id="contact">
                 <h5>{{ t.footer_credits }}</h5>
                 <p><strong>{{ site_settings.footer_credits_title|default:"Developed by: Rahul Charmkar & Team" }}</strong></p>
                 <p>{{ site_settings.footer_credits_details|default:"Sagar Institute of Science & Technology (SISTec), Bhopal | Dept. of CSE — Artificial Intelligence & Data Science | Coordinator: Prof. Ruchi Jain" }}</p>
+
+                <h5 style="margin-top:16px;"><i class="fa-solid fa-headset"></i> {{ t.contact_us }}</h5>
+                <ul class="footer-contact-list" style="list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:6px;font-size:0.86rem;">
+                    <li>
+                        <a href="mailto:policyconnect.support@gmail.com" style="color:#E2E8F0;text-decoration:none;">
+                            <i class="fa-solid fa-envelope" style="color:#FF9933;margin-right:6px;"></i> policyconnect.support@gmail.com
+                        </a>
+                    </li>
+                    <li>
+                        <a href="tel:+919876543210" style="color:#E2E8F0;text-decoration:none;">
+                            <i class="fa-solid fa-phone" style="color:#4ADE80;margin-right:6px;"></i> +91 98765 43210
+                        </a>
+                    </li>
+                    <li style="color:#CBD5E1;">
+                        <i class="fa-solid fa-location-dot" style="color:#60A5FA;margin-right:6px;"></i> Bhopal, Madhya Pradesh, India
+                    </li>
+                </ul>
             </div>
         </div>
         <div class="footer-bottom">
@@ -230,7 +276,12 @@
                     <span>{{ t.helpai_subtitle }}</span>
                 </div>
             </div>
-            <button type="button" class="chatbot-close" onclick="toggleChatbot()" aria-label="Close HelpAI">&times;</button>
+            <div class="chatbot-header-actions">
+                <button type="button" class="chatbot-voice-toggle active" id="chatbotVoiceToggle" onclick="toggleVoiceOutput()" title="Voice Output On/Off" aria-label="Toggle Voice Output">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+                <button type="button" class="chatbot-close" onclick="toggleChatbot()" aria-label="Close HelpAI">&times;</button>
+            </div>
         </div>
 
         <div class="chatbot-quick-chips">
@@ -242,11 +293,19 @@
 
         <div class="chatbot-messages" id="chatbotMessages">
             <div class="chat-msg bot">
-                {{ t.helpai_welcome }}
+                <div>{{ t.helpai_welcome }}</div>
+                <button type="button" class="chat-speak-btn" onclick="speakMessageBtn(this)" title="Listen">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
             </div>
         </div>
 
+        <div class="chatbot-voice-status" id="chatbotVoiceStatus" style="display:none;"></div>
+
         <form class="chatbot-input-row" onsubmit="sendChatbotMessage(event)">
+            <button type="button" class="chatbot-mic-btn" id="chatbotMicBtn" onclick="toggleVoiceInput()" title="Speak your question" aria-label="Speak your question">
+                <i class="fa-solid fa-microphone"></i>
+            </button>
             <input type="text" id="chatbotInput" placeholder="{{ t.helpai_placeholder }}" autocomplete="off">
             <button type="submit" class="btn btn-primary btn-sm" aria-label="Send message">
                 <i class="fa-solid fa-paper-plane"></i>
@@ -254,8 +313,40 @@
         </form>
     </div>
 
+    <!-- Section: Internationalization Data & Scripts -->
     {{ t|json_script:"pc-i18n-data" }}
     <script src="{% static 'js/app.js' %}"></script>
+    <script>
+    // --- Section: Bookmark / Save Policy Toggle Script ---
+    function getCsrfCookie(name) {
+        const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+        return match ? decodeURIComponent(match[2]) : '';
+    }
+    async function toggleSavePolicy(schemeId, btn) {
+        try {
+            const res = await fetch(`/api/toggle-save/${schemeId}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrfCookie('csrftoken') }
+            });
+            const data = await res.json();
+            if (res.status === 401 && data.login_required) {
+                window.location.href = data.login_url || '/login/';
+                return;
+            }
+            if (data.ok && btn) {
+                if (data.saved) {
+                    btn.classList.add('saved-active');
+                    btn.innerHTML = `<i class="fa-solid fa-bookmark"></i> ${tStr('saved_policy', 'Saved')}`;
+                } else {
+                    btn.classList.remove('saved-active');
+                    btn.innerHTML = `<i class="fa-regular fa-bookmark"></i> ${tStr('save_policy', 'Save Policy')}`;
+                }
+            }
+        } catch (err) {
+            console.error('Bookmark toggle failed', err);
+        }
+    }
+    </script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

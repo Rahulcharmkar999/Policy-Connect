@@ -3,9 +3,11 @@
 -- Department of CSE - Artificial Intelligence & Data Science (SISTec, Bhopal)
 -- Minor Project-I (Subject Code: AD-508)
 
+-- --- Section: Database Initialization ---
 CREATE DATABASE IF NOT EXISTS policy_connect_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE policy_connect_db;
 
+-- --- Section: Table Definitions (Categories, Schemes, Subscribers) ---
 CREATE TABLE IF NOT EXISTS schemes_category (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
@@ -40,6 +42,7 @@ CREATE TABLE IF NOT EXISTS schemes_subscriber (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- --- Section: Seed Data — Categories ---
 INSERT INTO schemes_category (id, name, slug, total_count, icon) VALUES
 (1, 'Agriculture, Rural & Environment', 'agriculture-rural-environment', 963, 'fa-seedling'),
 (2, 'Business & Self-Employed', 'business-self-employed', 960, 'fa-briefcase'),
@@ -51,6 +54,7 @@ INSERT INTO schemes_category (id, name, slug, total_count, icon) VALUES
 (8, 'Health & Wellness', 'health-wellness', 335, 'fa-heart-pulse'),
 (9, 'Governance & Planning', 'governance-planning', 112, 'fa-landmark');
 
+-- --- Section: Seed Data — Government Schemes ---
 INSERT INTO schemes_scheme (category_id, title, ministry, level, target_group, max_income, benefits, eligibility, documents, apply_procedure, official_url, is_new_update, update_note, updated_at) VALUES
 (1, 'Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)', 'Ministry of Agriculture & Farmers Welfare', 'Central', 'Farmer', 500000, 'Rs. 6,000 per year in three equal installments of Rs. 2,000 directly into Aadhaar-seeded bank accounts.', 'All landholding farmer families across India with cultivable land records.', 'Aadhaar Card, Landholding Papers (Khasra/Khatauni), Bank Passbook, Mobile Number.', 'Visit pmkisan.gov.in -> Click New Farmer Registration -> Complete Aadhaar e-KYC -> Submit land records.', 'https://pmkisan.gov.in/', 1, 'Latest Update: Aadhaar-based e-KYC & NPCI bank seeding mandatory for upcoming installment.', '2026-11-15'),
 (1, 'Pradhan Mantri Fasal Bima Yojana (PMFBY)', 'Ministry of Agriculture & Farmers Welfare', 'Central', 'Farmer', 800000, 'Comprehensive crop insurance against non-preventable natural risks at nominal farmer premium (2% Kharif, 1.5% Rabi).', 'Farmers including sharecroppers and tenant farmers growing notified crops in notified areas.', 'Aadhaar Card, Bank Account Details, Land Possession Certificate (LPC), Sowing Certificate.', 'Apply online via pmfby.gov.in or through nearest CSC / bank branch before seasonal cut-off date.', 'https://pmfby.gov.in/', 0, '', '2026-09-10'),

@@ -1,13 +1,15 @@
 import csv
 from django.contrib import admin
 from django.http import HttpResponse
-from .models import Category, Scheme, Subscriber, HeroSlide, SiteSettings
+from .models import Category, Scheme, Subscriber, HeroSlide, SiteSettings, UserProfile, SavedPolicy, PortalNotification
 
+# --- Section: Admin Branding ---
 admin.site.site_header = "Policy Connect — Admin Panel"
 admin.site.site_title = "Policy Connect Admin"
 admin.site.index_title = "Manage Categories, Schemes, Official Links & Subscribers"
 
 
+# --- Section: Category & Inline Scheme Admin ---
 class SchemeInline(admin.TabularInline):
     model = Scheme
     extra = 1
@@ -28,6 +30,7 @@ class CategoryAdmin(admin.ModelAdmin):
         return obj.schemes.count()
 
 
+# --- Section: Scheme Bulk Actions & Admin ---
 @admin.action(description="Mark selected schemes as Latest Update")
 def mark_latest_update(modeladmin, request, queryset):
     queryset.update(is_new_update=True)
@@ -61,6 +64,7 @@ class SchemeAdmin(admin.ModelAdmin):
     )
 
 
+# --- Section: Subscriber Export & Admin ---
 @admin.action(description="Export selected subscribers to CSV")
 def export_subscribers_csv(modeladmin, request, queryset):
     response = HttpResponse(content_type='text/csv')
@@ -80,6 +84,7 @@ class SubscriberAdmin(admin.ModelAdmin):
     actions = [export_subscribers_csv]
 
 
+# --- Section: Hero Slide & Site Settings Admin ---
 @admin.register(HeroSlide)
 class HeroSlideAdmin(admin.ModelAdmin):
     list_display = ('order', 'title', 'highlight_text', 'theme', 'is_active')
@@ -111,3 +116,25 @@ class SiteSettingsAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+# --- Section: User Profile, Saved Policies & Notification Admin ---
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'citizen_group', 'state', 'annual_income', 'phone')
+    list_filter = ('citizen_group', 'state')
+    search_fields = ('user__username', 'user__email', 'phone', 'district')
+
+
+@admin.register(SavedPolicy)
+class SavedPolicyAdmin(admin.ModelAdmin):
+    list_display = ('user', 'scheme', 'saved_at')
+    search_fields = ('user__username', 'scheme__title')
+
+
+@admin.register(PortalNotification)
+class PortalNotificationAdmin(admin.ModelAdmin):
+    list_display = ('title', 'notif_type', 'scheme', 'is_active', 'created_at')
+    list_filter = ('notif_type', 'is_active')
+    list_editable = ('is_active',)
+    search_fields = ('title', 'message')

@@ -3,6 +3,7 @@ UI, Category, HeroSlide, SiteSettings, and Popular Schemes translations
 for Policy Connect across 10 Indian languages (default: English).
 """
 
+# --- Section: Supported Languages Configuration ---
 SUPPORTED_LANGUAGES = [
     {'code': 'en', 'name': 'English', 'native': 'English', 'short': 'EN'},
     {'code': 'hi', 'name': 'Hindi', 'native': 'हिन्दी', 'short': 'हिं'},
@@ -18,6 +19,7 @@ SUPPORTED_LANGUAGES = [
 
 DEFAULT_LANGUAGE = 'en'
 
+# --- Section: UI String Translations (10 Languages) ---
 UI_TRANSLATIONS = {
     'en': {
         'site_title': 'Policy Connect — National Portal for Government Schemes',

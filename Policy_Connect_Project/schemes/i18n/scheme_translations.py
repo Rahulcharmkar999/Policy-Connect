@@ -2,6 +2,7 @@
 Chatbot, Subscription, and Scheme content translations for Policy Connect.
 """
 
+# --- Section: Chatbot Localized Responses ---
 CHATBOT_STRINGS = {
     'en': {
         'empty': 'Namaste! Ask me about any scheme — for example: benefits, eligibility, required documents, or how to apply.',
@@ -95,6 +96,7 @@ CHATBOT_STRINGS = {
     },
 }
 
+# --- Section: Email Subscription Localized Messages ---
 SUBSCRIBE_STRINGS = {
     'en': {
         'invalid_email': 'Please enter a valid email address.',

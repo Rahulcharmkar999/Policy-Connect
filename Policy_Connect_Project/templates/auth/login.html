@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In | Policy Connect{% endblock %}
+
+{% block content %}
+<!-- Section: Citizen Single Sign-On (Sign In / Sign Up) -->
+<div class="sso-auth-wrapper">
+    <!-- Top Portal Emblem & Title (MeriPehchaan style) -->
+    <div class="sso-brand-banner">
+        <div class="sso-emblem">
+            <svg viewBox="0 0 64 64" width="46" height="46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="32" cy="32" r="29" stroke="#0B2C52" stroke-width="2.5" fill="#FFFFFF"/>
+                <circle cx="32" cy="32" r="21" stroke="#FF9933" stroke-width="1.5" stroke-dasharray="3 3"/>
+                <path d="M32 13L35 21H43L36.5 26L39 34L32 29L25 34L27.5 26L21 21H29L32 13Z" fill="#0B2C52"/>
+                <rect x="20" y="38" width="24" height="4" rx="2" fill="#138808"/>
+                <rect x="17" y="44" width="30" height="4" rx="2" fill="#0B2C52"/>
+            </svg>
+        </div>
+        <div class="sso-brand-text">
+            <div class="sso-title"><span class="sso-saffron">Policy</span><span class="sso-green">Connect</span></div>
+            <div class="sso-sub">CITIZEN SINGLE SIGN-ON PORTAL</div>
+        </div>
+    </div>
+
+    <div class="sso-card">
+        {% if messages %}
+        <div class="dash-messages">
+            {% for msg in messages %}
+            <div class="dash-alert dash-alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- SIGN IN PANEL -->
+        <div id="signInPanel" {% if active_mode == 'signup' %}style="display:none;"{% endif %}>
+            <h2 class="sso-card-heading">Sign In to your account via <span class="sso-accent-blue">PolicyConnect</span></h2>
+
+            <div class="sso-method-tabs" role="tablist">
+                <button type="button" class="sso-method-tab active" onclick="setLoginMethod('mobile', this)">Mobile</button>
+                <button type="button" class="sso-method-tab" onclick="setLoginMethod('username', this)">Username</button>
+                <button type="button" class="sso-method-tab" onclick="setLoginMethod('email', this)">Email</button>
+            </div>
+
+            <form method="post" class="sso-form">
+                {% csrf_token %}
+                <input type="hidden" name="form_mode" value="signin">
+                {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+                <div class="sso-field">
+                    <input type="text" id="ssoIdentifier" name="identifier" required placeholder="Mobile*" autofocus>
+                </div>
+
+                <div class="sso-field">
+                    <input type="password" id="ssoPassword" name="password" required placeholder="Password / PIN*">
+                </div>
+
+                <label class="sso-consent">
+                    <input type="checkbox" checked required>
+                    <span>I consent to <a href="{% url 'index' %}#about" target="_blank">terms of use.</a></span>
+                </label>
+
+                <button type="submit" class="sso-btn-green">Sign In</button>
+            </form>
+
+            <div class="sso-switch-row">
+                New user? <a href="javascript:void(0)" onclick="switchAuthMode('signup')">Sign up</a>
+            </div>
+        </div>
+
+        <!-- SIGN UP PANEL (Same page toggle) -->
+        <div id="signUpPanel" {% if active_mode != 'signup' %}style="display:none;"{% endif %}>
+            <h2 class="sso-card-heading">Create your <span class="sso-accent-blue">PolicyConnect</span> account</h2>
+
+            <form method="post" class="sso-form">
+                {% csrf_token %}
+                <input type="hidden" name="form_mode" value="signup">
+
+                <div class="form-grid-2">
+                    <div class="sso-field">
+                        <input type="text" name="first_name" placeholder="First Name">
+                    </div>
+                    <div class="sso-field">
+                        <input type="text" name="last_name" placeholder="Last Name">
+                    </div>
+                </div>
+
+                <div class="sso-field">
+                    <input type="text" name="username" required placeholder="Username*">
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="sso-field">
+                        <input type="text" name="phone" placeholder="Mobile Number">
+                    </div>
+                    <div class="sso-field">
+                        <input type="email" name="email" placeholder="Email Address">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="sso-field">
+                        <select name="citizen_group">
+                            {% for val, label in group_choices %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="sso-field">
+                        <input type="text" name="state" value="Madhya Pradesh" placeholder="State">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="sso-field">
+                        <input type="password" name="password" required placeholder="Create Password*">
+                    </div>
+                    <div class="sso-field">
+                        <input type="password" name="confirm_password" required placeholder="Confirm Password*">
+                    </div>
+                </div>
+
+                <label class="sso-consent">
+                    <input type="checkbox" checked required>
+                    <span>I consent to <a href="{% url 'index' %}#about" target="_blank">terms of use.</a></span>
+                </label>
+
+                <button type="submit" class="sso-btn-green">Sign Up</button>
+            </form>
+
+            <div class="sso-switch-row">
+                Already have an account? <a href="javascript:void(0)" onclick="switchAuthMode('signin')">Sign In</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setLoginMethod(method, btn) {
+    document.querySelectorAll('.sso-method-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const input = document.getElementById('ssoIdentifier');
+    if (method === 'mobile') input.placeholder = 'Mobile*';
+    else if (method === 'username') input.placeholder = 'Username*';
+    else input.placeholder = 'Email*';
+    input.focus();
+}
+
+function switchAuthMode(mode) {
+    const signIn = document.getElementById('signInPanel');
+    const signUp = document.getElementById('signUpPanel');
+    if (mode === 'signup') {
+        signIn.style.display = 'none';
+        signUp.style.display = 'block';
+    } else {
+        signUp.style.display = 'none';
+        signIn.style.display = 'block';
+    }
+}
+</script>
+{% endblock %}

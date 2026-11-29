@@ -45,6 +45,20 @@
     <div class="hero-slider" id="heroSlider">
         {% for sl in hero_slides %}
         <div class="hero-slide {% if forloop.first %}active{% endif %} {{ sl.theme }}">
+            {% if forloop.counter == 1 %}
+            <div class="hero-bg-scheme" style="background-image: url('{% static 'images/banners/governance.svg' %}');" aria-hidden="true"></div>
+            <img src="{% static 'images/hero/modi-official.jpg' %}" alt="" class="hero-bg-modi" aria-hidden="true">
+            {% elif forloop.counter == 2 %}
+            <div class="hero-bg-scheme" style="background-image: url('{% static 'images/banners/agriculture.jpg' %}');" aria-hidden="true"></div>
+            <img src="{% static 'images/hero/modi-official-2.jpg' %}" alt="" class="hero-bg-modi" aria-hidden="true">
+            {% elif forloop.counter == 3 %}
+            <div class="hero-bg-scheme" style="background-image: url('{% static 'images/banners/health.svg' %}');" aria-hidden="true"></div>
+            <img src="{% static 'images/hero/modi-official.jpg' %}" alt="" class="hero-bg-modi" aria-hidden="true">
+            {% else %}
+            <div class="hero-bg-scheme" style="background-image: url('{% static 'images/banners/business.jpg' %}');" aria-hidden="true"></div>
+            <img src="{% static 'images/hero/modi-official-2.jpg' %}" alt="" class="hero-bg-modi" aria-hidden="true">
+            {% endif %}
+            <div class="hero-bg-overlay" aria-hidden="true"></div>
             <div class="slide-inner">
                 <div class="slide-content">
                     <div class="slide-gov-strip">
@@ -125,6 +139,171 @@
         </div>
     </div>
 
+    <!-- Top Policies Section (Auto-sliding below Hero Banner) -->
+    <section class="popular-schemes-section top-policies-section">
+        <div class="popular-schemes-inner">
+            <div class="popular-head">
+                <div>
+                    <h2>{{ t.top_policies_title }}</h2>
+                    <p>{{ t.top_policies_desc }}</p>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" onclick="openOtherPoliciesModal()">
+                    <i class="fa-solid fa-layer-group"></i> {{ t.other_policies_btn }} <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+            <div class="popular-carousel-wrap" onmouseenter="pauseTopPolicies(true)" onmouseleave="pauseTopPolicies(false)">
+                <button type="button" class="pop-nav-btn pop-prev" onclick="scrollTopPolicies(-1)" aria-label="Previous top policies">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+
+                <div class="popular-track" id="topPoliciesCarousel">
+                    <a class="popular-card" href="https://www.education.gov.in/nep-2020" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <rect x="6" y="6" width="60" height="60" rx="16" fill="#0F766E"/>
+                                <path d="M36 20L56 30L36 40L16 30L36 20Z" fill="#FFFFFF"/>
+                                <path d="M24 35V45C24 48 29 51 36 51C43 51 48 48 48 45V35L36 41L24 35Z" fill="#99F6E4"/>
+                                <path d="M52 32V44" stroke="#FCD34D" stroke-width="2.5" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_nep }}</div>
+                        <div class="pop-policy-year">2020</div>
+                        <span class="pop-portal">education.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+
+                    <a class="popular-card" href="https://www.mohfw.gov.in/" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <circle cx="36" cy="36" r="30" fill="#FFF1F2" stroke="#E11D48" stroke-width="2.5"/>
+                                <path d="M36 51C36 51 19 40 19 29C19 23.5 23.5 19.5 28.5 19.5C31.8 19.5 34.6 21.3 36 23.5C37.4 21.3 40.2 19.5 43.5 19.5C48.5 19.5 53 23.5 53 29C53 40 36 51 36 51Z" fill="#E11D48"/>
+                                <path d="M33.5 27H38.5V31.5H43V36.5H38.5V41H33.5V36.5H29V31.5H33.5V27Z" fill="#FFFFFF"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_health }}</div>
+                        <div class="pop-policy-year">2017</div>
+                        <span class="pop-portal">mohfw.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+
+                    <a class="popular-card" href="https://yas.gov.in/" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <circle cx="36" cy="36" r="30" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5"/>
+                                <circle cx="36" cy="24" r="6" fill="#2563EB"/>
+                                <path d="M23 50C25 38 47 38 49 50" fill="#3B82F6"/>
+                                <path d="M26 35L36 30L46 35" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" fill="none"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_youth }}</div>
+                        <div class="pop-policy-year">2014</div>
+                        <span class="pop-portal">yas.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+
+                    <a class="popular-card" href="https://jalshakti-dowr.gov.in/" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <circle cx="36" cy="36" r="30" fill="#F0F9FF" stroke="#0284C7" stroke-width="2.5"/>
+                                <path d="M36 17C36 17 22 33 22 42C22 49.7 28.3 55 36 55C43.7 55 50 49.7 50 42C50 33 36 17 36 17Z" fill="#0284C7"/>
+                                <path d="M29 42C29 46 32 49 36 49" stroke="#BAE6FD" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_water }}</div>
+                        <div class="pop-policy-year">2012</div>
+                        <span class="pop-portal">jalshakti-dowr.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+
+                    <a class="popular-card" href="https://moef.gov.in/" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <rect x="6" y="6" width="60" height="60" rx="16" fill="#16A34A"/>
+                                <path d="M24 48C24 31 38 22 50 22C50 35 41 48 24 48Z" fill="#BBF7D0"/>
+                                <path d="M24 48L42 30" stroke="#15803D" stroke-width="2.8" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_env }}</div>
+                        <div class="pop-policy-year">2006</div>
+                        <span class="pop-portal">moef.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+
+                    <a class="popular-card" href="https://agriwelfare.gov.in/" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <rect x="6" y="6" width="60" height="60" rx="16" fill="#15803D"/>
+                                <path d="M36 50V27" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+                                <path d="M36 33C36 25 46 21 50 23C50 31 43 36 36 33Z" fill="#86EFAC"/>
+                                <path d="M36 37C36 29 26 25 22 27C22 35 29 40 36 37Z" fill="#DCFCE7"/>
+                                <circle cx="53" cy="19" r="5" fill="#FCD34D"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_agri }}</div>
+                        <div class="pop-policy-year">2000</div>
+                        <span class="pop-portal">agriwelfare.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+
+                    <a class="popular-card" href="https://www.mohfw.gov.in/" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <circle cx="36" cy="36" r="30" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2.5"/>
+                                <circle cx="28" cy="29" r="5" fill="#7C3AED"/>
+                                <circle cx="44" cy="29" r="5" fill="#A78BFA"/>
+                                <path d="M19 48C20 40 36 40 37 48" fill="#7C3AED"/>
+                                <path d="M35 48C36 40 52 40 53 48" fill="#A78BFA"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_pop }}</div>
+                        <div class="pop-policy-year">2000</div>
+                        <span class="pop-portal">mohfw.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+
+                    <a class="popular-card" href="https://wcd.gov.in/" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <circle cx="36" cy="36" r="30" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
+                                <circle cx="36" cy="27" r="7" fill="#EA580C"/>
+                                <path d="M22 50C24 41 48 41 50 50" fill="#F97316"/>
+                                <path d="M26 39C31 35 41 35 46 39" stroke="#FCD34D" stroke-width="3" stroke-linecap="round" fill="none"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_women }}</div>
+                        <div class="pop-policy-year">2001</div>
+                        <span class="pop-portal">wcd.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+
+                    <a class="popular-card" href="https://moef.gov.in/" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <rect x="6" y="6" width="60" height="60" rx="16" fill="#047857"/>
+                                <path d="M36 17L49 35H41L51 47H21L31 35H23L36 17Z" fill="#A7F3D0"/>
+                                <rect x="33.5" y="47" width="5" height="8" rx="1.5" fill="#FCD34D"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_forest }}</div>
+                        <div class="pop-policy-year">1988</div>
+                        <span class="pop-portal">moef.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+
+                    <a class="popular-card" href="https://poshanabhiyaan.gov.in/" target="_blank" rel="noopener noreferrer">
+                        <div class="pop-logo">
+                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                                <circle cx="36" cy="36" r="30" fill="#FFFBEB" stroke="#D97706" stroke-width="2.5"/>
+                                <path d="M22 36H50C49 46 43 52 36 52C29 52 23 46 22 36Z" fill="#D97706"/>
+                                <circle cx="30" cy="30" r="4.5" fill="#16A34A"/>
+                                <circle cx="40" cy="29" r="5" fill="#EF4444"/>
+                            </svg>
+                        </div>
+                        <div class="pop-title">{{ t.pol_nutrition }}</div>
+                        <div class="pop-policy-year">1993</div>
+                        <span class="pop-portal">poshanabhiyaan.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    </a>
+                </div>
+
+                <button type="button" class="pop-nav-btn pop-next" onclick="scrollTopPolicies(1)" aria-label="Next top policies">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
     <!-- Popular Schemes Section (below slide banner) -->
     <section class="popular-schemes-section">
         <div class="popular-schemes-inner">
@@ -136,7 +315,7 @@
                 <a href="#categories" class="btn btn-outline btn-sm">{{ t.browse_sectors_btn }} <i class="fa-solid fa-arrow-right"></i></a>
             </div>
 
-            <div class="popular-carousel-wrap">
+            <div class="popular-carousel-wrap" onmouseenter="pausePopularSchemes(true)" onmouseleave="pausePopularSchemes(false)">
                 <button type="button" class="pop-nav-btn pop-prev" onclick="scrollPopular(-1)" aria-label="Previous popular schemes">
                     <i class="fa-solid fa-chevron-left"></i>
                 </button>
@@ -170,15 +349,10 @@
 
                     <a class="popular-card" href="https://cmladlibahna.mp.gov.in/" target="_blank" rel="noopener noreferrer">
                         <div class="pop-logo">
-                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
-                                <circle cx="36" cy="36" r="30" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
-                                <circle cx="36" cy="27" r="7" fill="#EA580C"/>
-                                <path d="M22 50C24 41 48 41 50 50" fill="#F97316"/>
-                                <path d="M26 39C31 35 41 35 46 39" stroke="#FCD34D" stroke-width="3" stroke-linecap="round" fill="none"/>
-                            </svg>
+                            <img src="{% static 'images/logos/ladli.png' %}" alt="Ladli Behna Yojana Logo" class="pop-real-logo">
                         </div>
                         <div class="pop-title">{{ t.pop_ladli }}</div>
-                        <span class="pop-portal">mp.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                        <span class="pop-portal">cmladlibahna.mp.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                     </a>
 
                     <a class="popular-card" href="https://scholarships.gov.in/" target="_blank" rel="noopener noreferrer">
@@ -196,12 +370,7 @@
 
                     <a class="popular-card" href="https://www.jansamarth.in/" target="_blank" rel="noopener noreferrer">
                         <div class="pop-logo">
-                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
-                                <circle cx="36" cy="36" r="30" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5"/>
-                                <rect x="20" y="28" width="32" height="21" rx="4" fill="#1D4ED8"/>
-                                <path d="M29 28V24C29 22 31 20 33 20H39C41 20 43 22 43 24V28" stroke="#F59E0B" stroke-width="2.8" fill="none"/>
-                                <text x="36" y="43" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">₹</text>
-                            </svg>
+                            <img src="{% static 'images/logos/mudra.svg' %}" alt="PM MUDRA Yojana Logo" class="pop-real-logo">
                         </div>
                         <div class="pop-title">{{ t.pop_mudra }}</div>
                         <span class="pop-portal">jansamarth.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
@@ -209,11 +378,7 @@
 
                     <a class="popular-card" href="https://pmaymis.gov.in/" target="_blank" rel="noopener noreferrer">
                         <div class="pop-logo">
-                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
-                                <circle cx="36" cy="36" r="30" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2.5"/>
-                                <path d="M36 18L54 33H49V50H23V33H18L36 18Z" fill="#7C3AED"/>
-                                <rect x="32" y="38" width="8" height="12" rx="1" fill="#FFFFFF"/>
-                            </svg>
+                            <img src="{% static 'images/logos/pmay.jpg' %}" alt="PM Awas Yojana Logo" class="pop-real-logo">
                         </div>
                         <div class="pop-title">{{ t.pop_pmay }}</div>
                         <span class="pop-portal">pmaymis.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
@@ -221,12 +386,7 @@
 
                     <a class="popular-card" href="https://www.passportindia.gov.in/" target="_blank" rel="noopener noreferrer">
                         <div class="pop-logo">
-                            <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
-                                <circle cx="36" cy="36" r="30" fill="#F0F9FF" stroke="#0B2C52" stroke-width="2.5"/>
-                                <rect x="23" y="17" width="26" height="38" rx="4" fill="#0B2C52"/>
-                                <circle cx="36" cy="33" r="7.5" stroke="#FBBF24" stroke-width="1.8" fill="none"/>
-                                <rect x="28" y="45" width="16" height="2.8" rx="1.4" fill="#FBBF24"/>
-                            </svg>
+                            <img src="{% static 'images/logos/passport.png' %}" alt="Passport Seva Logo" class="pop-real-logo">
                         </div>
                         <div class="pop-title">{{ t.pop_passport }}</div>
                         <span class="pop-portal">passportindia.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
@@ -245,6 +405,7 @@
 {% endblock %}
 
 {% block content %}
+    <!-- Section: Browse Schemes by Sector (Category Grid) -->
     <section id="categories" class="section-block">
         <div class="section-title">
             <div>
@@ -402,7 +563,7 @@
                     </div>
                 </a>
 
-                <a href="https://www.myscheme.gov.in/" target="_blank" rel="noopener noreferrer" class="does-card">
+                <div class="does-card does-card-static">
                     <div class="does-card-icon"><i class="fa-solid fa-globe"></i></div>
                     <h3>{{ t.does_card3_title }}</h3>
                     <div class="does-pills">
@@ -411,7 +572,7 @@
                         <span>nha.gov.in</span>
                         <span>mp.gov.in</span>
                     </div>
-                </a>
+                </div>
 
                 <button type="button" class="does-card" onclick="document.getElementById('alertModal').classList.add('open')">
                     <div class="does-card-icon"><i class="fa-solid fa-bell"></i></div>
@@ -483,4 +644,304 @@
             </div>
         </div>
     </div>
+
+    <!-- Other Policies Modal (Redesigned: New Policy & Old Policy Sections) -->
+    <style>
+    .pop-policy-year {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #475569;
+        margin: -2px 0 6px;
+    }
+    #otherPoliciesModal .modal-box {
+        position: relative;
+        max-width: 860px;
+        padding: 26px;
+        border-radius: 16px;
+    }
+    #otherPoliciesModal .close-btn {
+        position: absolute;
+        top: 14px;
+        right: 16px;
+        z-index: 20;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #F1F5F9;
+        border: 1px solid #CBD5E1;
+        color: #0F172A;
+        font-size: 20px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    #otherPoliciesModal .close-btn:hover {
+        background: #FEE2E2;
+        color: #DC2626;
+        border-color: #FCA5A5;
+    }
+    .op-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-right: 40px;
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #DCE4EE;
+    }
+    .op-modal-header h3 { color: #0B2C52; font-size: 1.2rem; margin-bottom: 3px; }
+    .op-modal-header p { font-size: 0.85rem; color: #526277; }
+    .op-filter-pills {
+        display: flex;
+        gap: 6px;
+        background: #F1F5F9;
+        padding: 4px;
+        border-radius: 10px;
+    }
+    .op-pill {
+        border: none;
+        background: transparent;
+        padding: 6px 12px;
+        border-radius: 7px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #526277;
+        cursor: pointer;
+    }
+    .op-pill.active { background: #0B2C52; color: #FFFFFF; }
+    .op-sections-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-height: 62vh;
+        overflow-y: auto;
+        padding-right: 4px;
+    }
+    .op-section-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 14px;
+        border-radius: 10px;
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 0.92rem;
+        margin-bottom: 10px;
+    }
+    .op-title-new { background: linear-gradient(135deg, #0B2C52, #2563EB); }
+    .op-title-old { background: linear-gradient(135deg, #065F46, #10B981); }
+    .op-badge-count {
+        background: rgba(255, 255, 255, 0.22);
+        font-size: 0.74rem;
+        padding: 2px 8px;
+        border-radius: 999px;
+    }
+    .op-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 10px;
+    }
+    .op-card {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #F8FAFC;
+        border: 1px solid #DCE4EE;
+        text-decoration: none;
+        color: #1E293B;
+        transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .op-card:hover {
+        transform: translateY(-2px);
+        border-color: #144D8C;
+        background: #FFFFFF;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
+    .op-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #144D8C;
+        font-size: 0.78rem;
+    }
+    .op-year-tag {
+        font-size: 0.72rem;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 999px;
+    }
+    .op-year-new { background: #DBEAFE; color: #1E40AF; }
+    .op-year-old { background: #DCFCE7; color: #166534; }
+    .op-card strong { font-size: 0.9rem; color: #0B2C52; line-height: 1.3; }
+    .op-card small { font-size: 0.76rem; color: #526277; }
+    </style>
+
+    <div class="modal" id="otherPoliciesModal" onclick="if(event.target===this) closeOtherPoliciesModal()">
+        <div class="modal-box">
+            <button type="button" class="close-btn" onclick="closeOtherPoliciesModal()" aria-label="Close">&times;</button>
+
+            <div class="op-modal-header">
+                <div>
+                    <h3><i class="fa-solid fa-landmark"></i> {{ t.op_dir_title }}</h3>
+                    <p>{{ t.op_dir_desc }}</p>
+                </div>
+                <div class="op-filter-pills" role="tablist">
+                    <button type="button" class="op-pill active" onclick="filterOtherPolicies('all', this)">{{ t.op_all }}</button>
+                    <button type="button" class="op-pill" onclick="filterOtherPolicies('new', this)">{{ t.op_new }}</button>
+                    <button type="button" class="op-pill" onclick="filterOtherPolicies('old', this)">{{ t.op_old }}</button>
+                </div>
+            </div>
+
+            <div class="op-sections-wrap">
+                <!-- Section 1: New Policy -->
+                <div class="op-section" data-policy-section="new">
+                    <div class="op-section-title op-title-new">
+                        <span><i class="fa-solid fa-bolt"></i> {{ t.op_new_sec }}</span>
+                        <span class="op-badge-count">{{ t.op_count_6 }}</span>
+                    </div>
+                    <div class="op-cards-grid">
+                        <a href="https://www.education.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-new">2020</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_nep }}</strong>
+                            <small>Ministry of Education • education.gov.in</small>
+                        </a>
+                        <a href="https://www.mohfw.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-new">2017</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_health }}</strong>
+                            <small>Ministry of Health &amp; Family Welfare • mohfw.gov.in</small>
+                        </a>
+                        <a href="https://yas.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-new">2014</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_youth }}</strong>
+                            <small>Ministry of Youth Affairs &amp; Sports • yas.gov.in</small>
+                        </a>
+                        <a href="https://jalshakti-dowr.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-new">2012</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_water }}</strong>
+                            <small>Ministry of Jal Shakti • jalshakti-dowr.gov.in</small>
+                        </a>
+                        <a href="https://dpiit.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-new">2022</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_logistics }}</strong>
+                            <small>Ministry of Commerce &amp; Industry • dpiit.gov.in</small>
+                        </a>
+                        <a href="https://mnre.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-new">2023</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_green_h2 }}</strong>
+                            <small>Ministry of New &amp; Renewable Energy • mnre.gov.in</small>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Section 2: Old Policy -->
+                <div class="op-section" data-policy-section="old">
+                    <div class="op-section-title op-title-old">
+                        <span><i class="fa-solid fa-scroll"></i> {{ t.op_old_sec }}</span>
+                        <span class="op-badge-count">{{ t.op_count_6 }}</span>
+                    </div>
+                    <div class="op-cards-grid">
+                        <a href="https://moef.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-old">2006</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_env }}</strong>
+                            <small>Ministry of Environment, Forest &amp; CC • moef.gov.in</small>
+                        </a>
+                        <a href="https://wcd.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-old">2001</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_women }}</strong>
+                            <small>Ministry of Women &amp; Child Dev. • wcd.gov.in</small>
+                        </a>
+                        <a href="https://agriwelfare.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-old">2000</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_agri }}</strong>
+                            <small>Ministry of Agriculture • agriwelfare.gov.in</small>
+                        </a>
+                        <a href="https://www.mohfw.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-old">2000</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_pop }}</strong>
+                            <small>Ministry of Health &amp; Family Welfare • mohfw.gov.in</small>
+                        </a>
+                        <a href="https://wcd.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-old">1993</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_nutrition }}</strong>
+                            <small>Ministry of Women &amp; Child Dev. • wcd.gov.in</small>
+                        </a>
+                        <a href="https://moef.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                            <div class="op-card-top"><span class="op-year-tag op-year-old">1988</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <strong>{{ t.pol_forest }}</strong>
+                            <small>Ministry of Environment &amp; Forests • moef.gov.in</small>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // --- Section: Other Policies Modal & Carousel Auto-Slide Controls ---
+    function openOtherPoliciesModal() {
+        const modal = document.getElementById('otherPoliciesModal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function closeOtherPoliciesModal() {
+        const modal = document.getElementById('otherPoliciesModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function filterOtherPolicies(kind, btn) {
+        document.querySelectorAll('.op-pill').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        document.querySelectorAll('.op-section').forEach(sec => {
+            const type = sec.getAttribute('data-policy-section');
+            sec.style.display = (kind === 'all' || kind === type) ? 'block' : 'none';
+        });
+    }
+
+    let topPoliciesPaused = false;
+    function pauseTopPolicies(val) {
+        topPoliciesPaused = val;
+    }
+
+    function scrollTopPolicies(dir) {
+        const track = document.getElementById('topPoliciesCarousel');
+        if (!track) return;
+        const step = 260;
+        if (dir > 0 && track.scrollLeft + track.clientWidth >= track.scrollWidth - 10) {
+            track.scrollTo({ left: 0, behavior: 'smooth' });
+        } else if (dir < 0 && track.scrollLeft <= 5) {
+            track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+        } else {
+            track.scrollBy({ left: dir * step, behavior: 'smooth' });
+        }
+    }
+
+    let popularSchemesPaused = false;
+    function pausePopularSchemes(val) {
+        popularSchemesPaused = val;
+    }
+
+    function autoSlidePopular() {
+        const track = document.getElementById('popularCarousel');
+        if (!track || popularSchemesPaused) return;
+        if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 10) {
+            track.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
+            track.scrollBy({ left: 260, behavior: 'smooth' });
+        }
+    }
+
+    setInterval(function () {
+        if (!topPoliciesPaused) {
+            scrollTopPolicies(1);
+        }
+    }, 3500);
+
+    setInterval(autoSlidePopular, 3800);
+    </script>
 {% endblock %}

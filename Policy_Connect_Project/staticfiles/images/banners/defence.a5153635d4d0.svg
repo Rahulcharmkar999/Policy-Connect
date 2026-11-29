@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1600" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="55%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#FEF3C7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="520" fill="url(#bg)"/>
+  <!-- Tricolor Horizon Ribbons -->
+  <path d="M780 520 Q1120 340 1600 380 L1600 420 Q1140 380 840 520 Z" fill="#FF9933" fill-opacity="0.25"/>
+  <path d="M840 520 Q1140 380 1600 420 L1600 460 Q1160 420 900 520 Z" fill="#FFFFFF" fill-opacity="0.6"/>
+  <path d="M900 520 Q1160 420 1600 460 L1600 520 Z" fill="#138808" fill-opacity="0.2"/>
+  <!-- Shield & Star Motif -->
+  <g transform="translate(1110,115)" opacity="0.78">
+    <circle cx="145" cy="145" r="145" stroke="#0B2C52" stroke-opacity="0.14" stroke-width="2" stroke-dasharray="8 8"/>
+    <path d="M145 32 L245 72 V150 C245 214 198 258 145 280 C92 258 45 214 45 150 V72 Z" fill="#FFFFFF" stroke="#0B2C52" stroke-width="5"/>
+    <path d="M145 55 L222 86 V148 C222 198 184 234 145 252 C106 234 68 198 68 148 V86 Z" fill="#E2E8F0" fill-opacity="0.6"/>
+    <path d="M145 96 L158 134 H198 L166 156 L178 194 L145 170 L112 194 L124 156 L92 134 H132 Z" fill="#0B2C52"/>
+  </g>
+</svg>

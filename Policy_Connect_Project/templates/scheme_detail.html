@@ -30,6 +30,7 @@
 {% endblock %}
 
 {% block content %}
+    <!-- Section: Breadcrumb Navigation -->
     <div class="breadcrumb">
         <a href="{% url 'index' %}"><i class="fa-solid fa-house"></i> {{ t.nav_home }}</a>
         <span>/</span>
@@ -38,6 +39,7 @@
         <span>{{ scheme.title }}</span>
     </div>
 
+    <!-- Section: Scheme Detail Header & Action Buttons -->
     <section class="explorer-panel">
         <div class="detail-header-bar">
             <div style="flex:1; min-width:260px;">
@@ -55,6 +57,15 @@
             </div>
 
             <div class="detail-top-actions">
+                <button type="button"
+                        class="btn btn-outline {% if scheme.id in saved_scheme_ids %}saved-active{% endif %}"
+                        onclick="toggleSavePolicy({{ scheme.id }}, this)">
+                    {% if scheme.id in saved_scheme_ids %}
+                    <i class="fa-solid fa-bookmark"></i> {{ t.saved_policy }}
+                    {% else %}
+                    <i class="fa-regular fa-bookmark"></i> {{ t.save_policy }}
+                    {% endif %}
+                </button>
                 <a href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-accent">
                     <i class="fa-solid fa-globe"></i> {{ t.open_official_website }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </a>
@@ -90,6 +101,7 @@
         </div>
         {% endif %}
 
+        <!-- Section: Scheme Benefits, Eligibility, Documents & Apply Steps -->
         <div class="detail-block">
             <h4><i class="fa-solid fa-gift"></i> {{ t.key_benefits }}</h4>
             <p>{{ scheme.benefits }}</p>
