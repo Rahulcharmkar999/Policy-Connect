@@ -2,33 +2,6 @@
 
 {% block title %}{{ scheme.title }} — {{ site_settings.site_name|default:"Policy Connect" }}{% endblock %}
 
-{% block nav_extra %}
-<div class="nav-official-group">
-    <a class="btn btn-accent btn-sm" href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer">
-        <i class="fa-solid fa-globe"></i> {{ t.official_website }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
-    </a>
-    <div class="dropdown-wrap">
-        <button type="button" class="btn btn-outline btn-sm" onclick="toggleSchemeDropdown('navOtherSchemes', event)">
-            {{ t.other_schemes }} <i class="fa-solid fa-chevron-down"></i>
-        </button>
-        <div class="dropdown-menu" id="navOtherSchemes">
-            <div class="dropdown-header">{{ t.switch_scheme }}</div>
-            {% for other in other_schemes %}
-            <div class="dropdown-item-row">
-                <a href="{% url 'scheme_detail' other.id %}" class="dropdown-item-title">
-                    {% if other.is_new_update %}<span class="dot-live" title="{{ t.latest }}"></span>{% endif %}
-                    <span>{{ other.title }}</span>
-                </a>
-                <a href="{{ other.official_url }}" target="_blank" rel="noopener noreferrer" class="dropdown-ext-btn" title="{{ t.open_official_website }}">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                </a>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-{% endblock %}
-
 {% block content %}
     <!-- Section: Breadcrumb Navigation -->
     <div class="breadcrumb">
