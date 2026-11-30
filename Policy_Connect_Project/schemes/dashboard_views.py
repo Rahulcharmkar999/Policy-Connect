@@ -1,3 +1,10 @@
+"""
+Authentication, Citizen User Dashboard, Bookmark API, and Staff Admin Dashboard views.
+
+Supports login via username, email, or phone number; citizen profile & saved
+policy management; notification read tracking; and staff CRUD/analytics.
+"""
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -9,23 +16,39 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .models import (
+    AIUsageLog,
     Category,
+    ChatMessage,
+    ChatSession,
+    FAQ,
+    KnowledgeDocument,
     PortalNotification,
     SavedPolicy,
     Scheme,
+    SchemeKnowledge,
     Subscriber,
+    UserFeedback,
     UserNotificationRead,
     UserProfile,
+)
+from .rag_engine import (
+    chunk_text,
+    extract_text_from_document,
+    invalidate_rag_cache,
+    seed_default_knowledge_if_empty,
+    validate_uploaded_document,
 )
 
 
 # --- Section: Profile & Notification Seeding Helpers ---
 def _ensure_profile(user):
+    """Fetch or create a UserProfile for the given user."""
     profile, _ = UserProfile.objects.get_or_create(user=user)
     return profile
 
 
 def _seed_notifications_if_empty():
+    """Populate initial portal notifications from recently updated schemes if none exist."""
     if PortalNotification.objects.exists():
         return
     updated_schemes = Scheme.objects.filter(is_new_update=True)[:6]
@@ -48,6 +71,7 @@ def _seed_notifications_if_empty():
 
 # --- Section: Authentication Views (Login, Register, Logout) ---
 def user_login(request):
+    """Handle both Sign In (by username, phone, or email) and Sign Up on the auth page."""
     if request.user.is_authenticated:
         return redirect('user_dashboard')
 
@@ -128,6 +152,7 @@ def user_login(request):
 
 
 def user_register(request):
+    """Register a new citizen account and create its associated UserProfile."""
     if request.user.is_authenticated:
         return redirect('user_dashboard')
 
@@ -171,6 +196,7 @@ def user_register(request):
 
 
 def user_logout(request):
+    """Sign out the current user and redirect to the homepage."""
     logout(request)
     messages.info(request, 'You have been signed out.')
     return redirect('index')
@@ -179,6 +205,7 @@ def user_logout(request):
 # --- Section: Citizen User Dashboard ---
 @login_required(login_url='user_login')
 def user_dashboard(request):
+    """Render and handle POST actions for the citizen's personal dashboard (profile, saved policies, notifications, recommendations)."""
     profile = _ensure_profile(request.user)
     _seed_notifications_if_empty()
 
@@ -268,6 +295,7 @@ def user_dashboard(request):
 # --- Section: Bookmark / Save Policy Toggle API ---
 @require_POST
 def api_toggle_save(request, scheme_id):
+    """AJAX endpoint to bookmark or unbookmark a scheme for the authenticated user."""
     if not request.user.is_authenticated:
         return JsonResponse({
             'ok': False,
@@ -296,6 +324,7 @@ def api_toggle_save(request, scheme_id):
 # --- Section: Staff / Admin Dashboard ---
 @login_required(login_url='user_login')
 def admin_dashboard(request):
+    """Staff-only portal dashboard for managing schemes, notifications, users, and viewing analytics."""
     if not request.user.is_staff:
         messages.error(request, 'Admin access is required to view the Admin Dashboard.')
         return redirect('user_dashboard')
@@ -304,7 +333,7 @@ def admin_dashboard(request):
     _seed_notifications_if_empty()
 
     active_tab = request.GET.get('tab', 'overview')
-    if active_tab not in ('overview', 'policies', 'notifications', 'users', 'analytics', 'profile'):
+    if active_tab not in ('overview', 'policies', 'notifications', 'users', 'analytics', 'helpai', 'profile'):
         active_tab = 'overview'
 
     edit_scheme_obj = None
@@ -469,6 +498,74 @@ def admin_dashboard(request):
             messages.success(request, 'Admin profile updated successfully.')
             return redirect('/admin-dashboard/?tab=profile')
 
+        # 5. HelpAI Knowledge Base & RAG Management
+        elif action == 'upload_knowledge_doc':
+            title = request.POST.get('doc_title', '').strip()
+            doc_file = request.FILES.get('doc_file')
+            if not title or not doc_file:
+                messages.error(request, 'Document title and file are required.')
+            else:
+                ok, err = validate_uploaded_document(doc_file)
+                if not ok:
+                    messages.error(request, err)
+                else:
+                    doc = KnowledgeDocument.objects.create(
+                        title=title,
+                        file=doc_file,
+                        uploaded_by=request.user,
+                    )
+                    try:
+                        extracted = extract_text_from_document(doc.file.path)
+                        chunks = chunk_text(extracted)
+                        doc.extracted_text = extracted
+                        doc.chunk_count = len(chunks)
+                        doc.is_indexed = bool(chunks)
+                        doc.save()
+                        invalidate_rag_cache()
+                        messages.success(request, f'Uploaded "{doc.title}" and indexed {doc.chunk_count} RAG chunks.')
+                    except Exception as exc:
+                        messages.warning(request, f'Document saved, but text extraction failed: {exc}')
+            return redirect('/admin-dashboard/?tab=helpai')
+
+        elif action == 'delete_knowledge_doc':
+            KnowledgeDocument.objects.filter(id=request.POST.get('doc_id')).delete()
+            invalidate_rag_cache()
+            messages.info(request, 'Knowledge document removed from RAG index.')
+            return redirect('/admin-dashboard/?tab=helpai')
+
+        elif action == 'save_faq':
+            q = request.POST.get('question', '').strip()
+            ans_s = request.POST.get('answer_simple', '').strip()
+            ans_d = request.POST.get('answer_detailed', '').strip()
+            tag = request.POST.get('category_tag', 'General').strip() or 'General'
+            if q and ans_s:
+                FAQ.objects.create(question=q, answer_simple=ans_s, answer_detailed=ans_d, category_tag=tag)
+                invalidate_rag_cache()
+                messages.success(request, 'FAQ added and indexed for HelpAI.')
+            else:
+                messages.error(request, 'FAQ question and simple answer are required.')
+            return redirect('/admin-dashboard/?tab=helpai')
+
+        elif action == 'save_scheme_knowledge':
+            sname = request.POST.get('scheme_name', '').strip()
+            if sname:
+                SchemeKnowledge.objects.update_or_create(
+                    scheme_name=sname,
+                    defaults={
+                        'description': request.POST.get('description', '').strip(),
+                        'eligibility': request.POST.get('eligibility', '').strip(),
+                        'benefits': request.POST.get('benefits', '').strip(),
+                        'required_documents': request.POST.get('required_documents', '').strip(),
+                        'application_procedure': request.POST.get('application_procedure', '').strip(),
+                        'official_website': request.POST.get('official_website', 'https://www.myscheme.gov.in/').strip(),
+                        'source_document': request.POST.get('source_document', 'Admin Verified').strip(),
+                        'is_active': True,
+                    },
+                )
+                invalidate_rag_cache()
+                messages.success(request, f'Verified SchemeKnowledge "{sname}" saved.')
+            return redirect('/admin-dashboard/?tab=helpai')
+
     # Queries for rendering
     policy_q = request.GET.get('q', '').strip()
     schemes_qs = Scheme.objects.select_related('category').order_by('-id')
@@ -536,9 +633,27 @@ def admin_dashboard(request):
         'deadlines': notifications.filter(notif_type='deadline').count(),
     }
 
+    seed_default_knowledge_if_empty()
+    popular_questions = (
+        ChatMessage.objects.filter(role='user')
+        .values('content')
+        .annotate(cnt=Count('id'))
+        .order_by('-cnt')[:8]
+    )
+
     return render(request, 'dashboards/admin_dashboard.html', {
         'active_tab': active_tab,
         'admin_profile': admin_profile,
+        'helpai_data': {
+            'docs': KnowledgeDocument.objects.all()[:20],
+            'faqs': FAQ.objects.all()[:20],
+            'knowledge_entries': SchemeKnowledge.objects.all()[:25],
+            'recent_sessions': ChatSession.objects.prefetch_related('messages').all()[:12],
+            'unanswered_msgs': ChatMessage.objects.filter(is_unanswered=True).order_by('-created_at')[:15],
+            'feedbacks': UserFeedback.objects.select_related('message', 'user').all()[:15],
+            'popular_questions': popular_questions,
+            'usage_logs': AIUsageLog.objects.all()[:20],
+        },
         'categories': categories,
         'schemes': schemes_qs,
         'policy_q': policy_q,

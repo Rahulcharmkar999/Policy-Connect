@@ -1,3 +1,4 @@
+{# Template: Homepage — Hero carousel, live updates ticker, Top Policies, Popular Schemes, Sectors, Explorer, About, and Analytics #}
 {% extends 'base.html' %}
 {% load static %}
 
@@ -884,16 +885,19 @@
 
     <script>
     // --- Section: Other Policies Modal & Carousel Auto-Slide Controls ---
+    /** Show the 'Other Policies' modal overlay. */
     function openOtherPoliciesModal() {
         const modal = document.getElementById('otherPoliciesModal');
         if (modal) modal.style.display = 'flex';
     }
 
+    /** Hide the 'Other Policies' modal overlay. */
     function closeOtherPoliciesModal() {
         const modal = document.getElementById('otherPoliciesModal');
         if (modal) modal.style.display = 'none';
     }
 
+    /** Filter sections inside 'Other Policies' modal by 'all', 'new', or 'old'. */
     function filterOtherPolicies(kind, btn) {
         document.querySelectorAll('.op-pill').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
@@ -904,10 +908,12 @@
     }
 
     let topPoliciesPaused = false;
+    /** Pause or resume auto-scrolling of the Top Policies carousel on hover. */
     function pauseTopPolicies(val) {
         topPoliciesPaused = val;
     }
 
+    /** Scroll the Top Policies carousel left (-1) or right (+1), wrapping at ends. */
     function scrollTopPolicies(dir) {
         const track = document.getElementById('topPoliciesCarousel');
         if (!track) return;

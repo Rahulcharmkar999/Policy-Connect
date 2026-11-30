@@ -1,7 +1,31 @@
+"""
+Django Admin configuration for Policy Connect.
+
+Registers Category, Scheme, Subscriber, HeroSlide, SiteSettings,
+UserProfile, SavedPolicy, and PortalNotification with custom list views,
+inline editing, and bulk actions (CSV export & update badges).
+"""
+
 import csv
 from django.contrib import admin
 from django.http import HttpResponse
-from .models import Category, Scheme, Subscriber, HeroSlide, SiteSettings, UserProfile, SavedPolicy, PortalNotification
+from .models import (
+    AIUsageLog,
+    Category,
+    ChatMessage,
+    ChatSession,
+    FAQ,
+    HeroSlide,
+    KnowledgeDocument,
+    PortalNotification,
+    SavedPolicy,
+    Scheme,
+    SchemeKnowledge,
+    SiteSettings,
+    Subscriber,
+    UserFeedback,
+    UserProfile,
+)
 
 # --- Section: Admin Branding ---
 admin.site.site_header = "Policy Connect — Admin Panel"
@@ -11,6 +35,8 @@ admin.site.index_title = "Manage Categories, Schemes, Official Links & Subscribe
 
 # --- Section: Category & Inline Scheme Admin ---
 class SchemeInline(admin.TabularInline):
+    """Allows quick editing/adding of schemes directly inside a Category page."""
+
     model = Scheme
     extra = 1
     fields = ('title', 'level', 'target_group', 'official_url', 'is_new_update')
@@ -19,6 +45,8 @@ class SchemeInline(admin.TabularInline):
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
+    """Admin configuration for policy Categories."""
+
     list_display = ('name', 'slug', 'total_count', 'icon', 'verified_schemes_count')
     list_editable = ('total_count', 'icon')
     search_fields = ('name', 'slug')
@@ -27,22 +55,26 @@ class CategoryAdmin(admin.ModelAdmin):
 
     @admin.display(description='Added Schemes')
     def verified_schemes_count(self, obj):
+        """Return the number of Scheme records linked to this category."""
         return obj.schemes.count()
 
 
 # --- Section: Scheme Bulk Actions & Admin ---
 @admin.action(description="Mark selected schemes as Latest Update")
 def mark_latest_update(modeladmin, request, queryset):
+    """Bulk action to flag selected schemes with the 'Latest Update' badge."""
     queryset.update(is_new_update=True)
 
 
 @admin.action(description="Clear Latest Update badge from selected schemes")
 def clear_latest_update(modeladmin, request, queryset):
+    """Bulk action to remove the 'Latest Update' badge from selected schemes."""
     queryset.update(is_new_update=False)
 
 
 @admin.register(Scheme)
 class SchemeAdmin(admin.ModelAdmin):
+    """Admin configuration for Government Schemes."""
     list_display = (
         'title', 'category', 'level', 'target_group',
         'max_income', 'is_new_update', 'updated_at',
@@ -67,6 +99,7 @@ class SchemeAdmin(admin.ModelAdmin):
 # --- Section: Subscriber Export & Admin ---
 @admin.action(description="Export selected subscribers to CSV")
 def export_subscribers_csv(modeladmin, request, queryset):
+    """Download selected email subscribers as a CSV file."""
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="policy_connect_subscribers.csv"'
     writer = csv.writer(response)
@@ -78,6 +111,8 @@ def export_subscribers_csv(modeladmin, request, queryset):
 
 @admin.register(Subscriber)
 class SubscriberAdmin(admin.ModelAdmin):
+    """Admin configuration for email alert Subscribers."""
+
     list_display = ('email', 'preferred_category', 'created_at')
     list_filter = ('preferred_category', 'created_at')
     search_fields = ('email', 'preferred_category')
@@ -87,6 +122,8 @@ class SubscriberAdmin(admin.ModelAdmin):
 # --- Section: Hero Slide & Site Settings Admin ---
 @admin.register(HeroSlide)
 class HeroSlideAdmin(admin.ModelAdmin):
+    """Admin configuration for homepage hero carousel slides."""
+
     list_display = ('order', 'title', 'highlight_text', 'theme', 'is_active')
     list_display_links = ('title',)
     list_editable = ('order', 'theme', 'is_active')
@@ -96,6 +133,8 @@ class HeroSlideAdmin(admin.ModelAdmin):
 
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(admin.ModelAdmin):
+    """Admin configuration for the singleton SiteSettings model."""
+
     fieldsets = (
         ('Header & Topbar', {
             'fields': ('topbar_text', 'portal_kicker', 'site_name', 'site_tagline')
@@ -112,9 +151,11 @@ class SiteSettingsAdmin(admin.ModelAdmin):
     )
 
     def has_add_permission(self, request):
+        """Allow creating SiteSettings only if no record exists yet (singleton)."""
         return not SiteSettings.objects.exists()
 
     def has_delete_permission(self, request, obj=None):
+        """Prevent deleting the singleton SiteSettings record."""
         return False
 
 
@@ -138,3 +179,52 @@ class PortalNotificationAdmin(admin.ModelAdmin):
     list_filter = ('notif_type', 'is_active')
     list_editable = ('is_active',)
     search_fields = ('title', 'message')
+
+
+# --- Section: HelpAI Knowledge Base, Chat Logs & Feedback Admin ---
+@admin.register(SchemeKnowledge)
+class SchemeKnowledgeAdmin(admin.ModelAdmin):
+    list_display = ('scheme_name', 'official_website', 'last_verified_date', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('scheme_name', 'description', 'eligibility', 'benefits')
+
+
+@admin.register(KnowledgeDocument)
+class KnowledgeDocumentAdmin(admin.ModelAdmin):
+    list_display = ('title', 'chunk_count', 'is_indexed', 'uploaded_by', 'uploaded_at')
+    list_filter = ('is_indexed',)
+    search_fields = ('title',)
+
+
+@admin.register(FAQ)
+class FAQAdmin(admin.ModelAdmin):
+    list_display = ('question', 'category_tag', 'language', 'order', 'is_active')
+    list_filter = ('category_tag', 'language', 'is_active')
+    list_editable = ('order', 'is_active')
+    search_fields = ('question', 'answer_simple', 'answer_detailed')
+
+
+@admin.register(ChatSession)
+class ChatSessionAdmin(admin.ModelAdmin):
+    list_display = ('session_key', 'user', 'preferred_language', 'response_mode', 'updated_at')
+    list_filter = ('preferred_language', 'response_mode')
+
+
+@admin.register(ChatMessage)
+class ChatMessageAdmin(admin.ModelAdmin):
+    list_display = ('session', 'role', 'detected_language', 'source_type', 'is_unanswered', 'created_at')
+    list_filter = ('role', 'source_type', 'is_unanswered')
+    search_fields = ('content',)
+
+
+@admin.register(UserFeedback)
+class UserFeedbackAdmin(admin.ModelAdmin):
+    list_display = ('rating', 'message', 'user', 'created_at')
+    list_filter = ('rating',)
+
+
+@admin.register(AIUsageLog)
+class AIUsageLogAdmin(admin.ModelAdmin):
+    list_display = ('provider', 'model_name', 'status', 'latency_ms', 'created_at')
+    list_filter = ('provider', 'status')
+    search_fields = ('query_preview', 'error_message')

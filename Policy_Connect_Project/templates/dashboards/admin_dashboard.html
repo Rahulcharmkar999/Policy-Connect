@@ -1,3 +1,4 @@
+{# Template: Staff Admin Dashboard — Overview KPIs, Manage Policies CRUD, Notifications, Users, Analytics & Admin Profile #}
 {% extends 'base.html' %}
 
 {% block title %}Admin Dashboard | Policy Connect{% endblock %}
@@ -198,6 +199,9 @@
             </a>
             <a href="?tab=analytics" class="ad-nav-item {% if active_tab == 'analytics' %}active{% endif %}">
                 <i class="fa-solid fa-chart-line"></i> <span>{{ t.ad_analytics }}</span>
+            </a>
+            <a href="?tab=helpai" class="ad-nav-item {% if active_tab == 'helpai' %}active{% endif %}">
+                <i class="fa-solid fa-robot"></i> <span>HelpAI &amp; RAG</span>
             </a>
 
             <div class="ad-nav-divider"></div>
@@ -761,7 +765,157 @@
             </div>
         </div>
 
-        <!-- TAB 5: ADMIN PROFILE -->
+        <!-- TAB 5: HELPAI & RAG MANAGEMENT -->
+        {% elif active_tab == 'helpai' %}
+        <div class="ad-two-col">
+            <div class="ad-card">
+                <div class="ad-card-head">
+                    <h3><i class="fa-solid fa-file-pdf"></i> Upload Scheme PDF / Knowledge Document</h3>
+                </div>
+                <form method="post" enctype="multipart/form-data" class="dash-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="upload_knowledge_doc">
+                    <div class="form-group">
+                        <label>Document Title *</label>
+                        <input type="text" name="doc_title" required placeholder="e.g. PM-KISAN Official Guidelines PDF">
+                    </div>
+                    <div class="form-group">
+                        <label>Select File (PDF, TXT, MD — max 10 MB) *</label>
+                        <input type="file" name="doc_file" accept=".pdf,.txt,.md" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-cloud-arrow-up"></i> Upload &amp; Index into RAG</button>
+                </form>
+
+                <hr style="margin:18px 0; border:none; border-top:1px solid #E2E8F0;">
+                <h4 style="margin-bottom:10px; color:var(--primary); font-size:0.95rem;">Indexed RAG Documents ({{ helpai_data.docs|length }})</h4>
+                <div class="dash-mini-list">
+                    {% for d in helpai_data.docs %}
+                    <div class="dash-mini-item">
+                        <div>
+                            <strong class="mini-title">{{ d.title }}</strong>
+                            <div class="mini-meta">{{ d.chunk_count }} chunks &bull; {% if d.is_indexed %}Indexed{% else %}Pending{% endif %} &bull; {{ d.uploaded_at|date:"d M Y" }}</div>
+                        </div>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_knowledge_doc">
+                            <input type="hidden" name="doc_id" value="{{ d.id }}">
+                            <button type="submit" class="ad-icon-btn ad-icon-red" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </div>
+                    {% empty %}
+                    <p class="dash-empty">No PDFs uploaded yet. Upload a scheme PDF to index it into HelpAI.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="ad-card">
+                <div class="ad-card-head">
+                    <h3><i class="fa-solid fa-circle-question"></i> Add HelpAI FAQ</h3>
+                </div>
+                <form method="post" class="dash-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_faq">
+                    <div class="form-group">
+                        <label>Question *</label>
+                        <input type="text" name="question" required placeholder="e.g. How to check PM-KISAN installment status?">
+                    </div>
+                    <div class="form-group">
+                        <label>Simple Answer (Easy Hindi/English) *</label>
+                        <textarea name="answer_simple" rows="2" required placeholder="Short, easy-to-read answer..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Detailed Answer (Optional)</label>
+                        <textarea name="answer_detailed" rows="2" placeholder="Full policy/step-by-step details..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Category Tag</label>
+                        <input type="text" name="category_tag" value="General">
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Save FAQ</button>
+                </form>
+
+                <hr style="margin:18px 0; border:none; border-top:1px solid #E2E8F0;">
+                <h4 style="margin-bottom:10px; color:var(--primary); font-size:0.95rem;">Active FAQs ({{ helpai_data.faqs|length }})</h4>
+                <div class="dash-mini-list">
+                    {% for f in helpai_data.faqs %}
+                    <div class="dash-mini-item">
+                        <div>
+                            <strong class="mini-title">{{ f.question }}</strong>
+                            <div class="mini-meta">{{ f.category_tag }} &bull; {{ f.answer_simple|truncatechars:80 }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="ad-two-col" style="margin-top:16px;">
+            <div class="ad-card">
+                <div class="ad-card-head">
+                    <h3><i class="fa-solid fa-comments"></i> Recent Conversations &amp; Popular Questions</h3>
+                </div>
+                <h4 style="margin-bottom:8px; font-size:0.9rem; color:var(--primary);">Popular Questions</h4>
+                <div class="dash-mini-list" style="margin-bottom:14px;">
+                    {% for pq in helpai_data.popular_questions %}
+                    <div class="dash-mini-item">
+                        <span class="mini-title">{{ pq.content|truncatechars:70 }}</span>
+                        <span class="tab-badge">{{ pq.cnt }}x</span>
+                    </div>
+                    {% empty %}
+                    <p class="dash-empty">No questions recorded yet.</p>
+                    {% endfor %}
+                </div>
+
+                <h4 style="margin-bottom:8px; font-size:0.9rem; color:#B45309;">Unanswered / Low-Confidence Questions</h4>
+                <div class="dash-mini-list">
+                    {% for u in helpai_data.unanswered_msgs %}
+                    <div class="dash-mini-item">
+                        <div>
+                            <strong class="mini-title">{{ u.content|truncatechars:85 }}</strong>
+                            <div class="mini-meta">{{ u.created_at|date:"d M Y H:i" }} &bull; Lang: {{ u.detected_language }}</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="dash-empty">No unanswered questions logged.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="ad-card">
+                <div class="ad-card-head">
+                    <h3><i class="fa-solid fa-microchip"></i> AI Usage Logs &amp; User Feedback</h3>
+                </div>
+                <h4 style="margin-bottom:8px; font-size:0.9rem; color:var(--primary);">Recent User Feedback</h4>
+                <div class="dash-mini-list" style="margin-bottom:14px;">
+                    {% for fb in helpai_data.feedbacks %}
+                    <div class="dash-mini-item">
+                        <div>
+                            <strong class="mini-title">{% if fb.rating == 'helpful' %}👍 Helpful{% else %}👎 Not Helpful{% endif %}</strong>
+                            <div class="mini-meta">{{ fb.message.content|truncatechars:75 }}</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="dash-empty">No feedback submitted yet.</p>
+                    {% endfor %}
+                </div>
+
+                <h4 style="margin-bottom:8px; font-size:0.9rem; color:var(--primary);">AI API Usage &amp; Error Logs</h4>
+                <div class="dash-mini-list">
+                    {% for log in helpai_data.usage_logs %}
+                    <div class="dash-mini-item">
+                        <div>
+                            <strong class="mini-title">{{ log.provider|upper }} ({{ log.status }}) &bull; {{ log.latency_ms }}ms</strong>
+                            <div class="mini-meta">{{ log.query_preview|truncatechars:65 }} {% if log.error_message %}&bull; {{ log.error_message|truncatechars:50 }}{% endif %}</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="dash-empty">No AI usage logs yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 6: ADMIN PROFILE -->
         {% elif active_tab == 'profile' %}
         <div class="ad-card" style="max-width:680px;">
             <div class="ad-card-head">

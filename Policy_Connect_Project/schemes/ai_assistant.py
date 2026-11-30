@@ -8,11 +8,13 @@ categories, and live database of Central & State (MP) Government schemes.
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 from django.conf import settings
-from .models import Category, Scheme, SiteSettings
+from .models import AIUsageLog, Category, Scheme, SiteSettings
+from .rag_engine import retrieve_context
 from .i18n import (
     SUPPORTED_LANGUAGES,
     get_chatbot_strings,
@@ -20,35 +22,115 @@ from .i18n import (
 )
 
 
+def _read_dotenv_vars():
+    """Read key=value pairs from local .env files if present."""
+    env_vars = {}
+    for env_path in (Path(settings.BASE_DIR) / '.env', Path(settings.BASE_DIR).parent / '.env'):
+        if env_path.is_file():
+            try:
+                for line in env_path.read_text(encoding='utf-8').splitlines():
+                    line = line.strip()
+                    if not line or line.startswith('#') or '=' not in line:
+                        continue
+                    k, v = line.split('=', 1)
+                    env_vars[k.strip()] = v.strip().strip('"').strip("'")
+            except OSError:
+                pass
+    return env_vars
+
+
+def _get_llm_config():
+    """Return configured LLM provider credentials from environment, settings, or .env."""
+    dotenv = _read_dotenv_vars()
+    provider = (os.environ.get('AI_PROVIDER') or dotenv.get('AI_PROVIDER') or 'auto').strip().lower()
+    gemini_key = os.environ.get('GEMINI_API_KEY') or dotenv.get('GEMINI_API_KEY') or ''
+    gemini_model = os.environ.get('GEMINI_MODEL') or dotenv.get('GEMINI_MODEL') or 'gemini-2.0-flash'
+    openai_key = os.environ.get('OPENAI_API_KEY') or getattr(settings, 'OPENAI_API_KEY', '') or dotenv.get('OPENAI_API_KEY') or ''
+    openai_model = os.environ.get('OPENAI_MODEL') or getattr(settings, 'OPENAI_MODEL', 'gpt-4o-mini') or dotenv.get('OPENAI_MODEL') or 'gpt-4o-mini'
+    return {
+        'provider': provider,
+        'gemini_key': gemini_key,
+        'gemini_model': gemini_model,
+        'openai_key': openai_key,
+        'openai_model': openai_model,
+    }
+
+
 def _get_openai_config():
     """Read OPENAI_API_KEY and OPENAI_MODEL from env, settings, or local .env file."""
-    api_key = os.environ.get('OPENAI_API_KEY') or getattr(settings, 'OPENAI_API_KEY', '')
-    model = os.environ.get('OPENAI_MODEL') or getattr(settings, 'OPENAI_MODEL', 'gpt-4o-mini')
+    cfg = _get_llm_config()
+    return cfg['openai_key'], cfg['openai_model']
 
-    if not api_key:
-        for env_path in (Path(settings.BASE_DIR) / '.env', Path(settings.BASE_DIR).parent / '.env'):
-            if env_path.is_file():
-                try:
-                    for line in env_path.read_text(encoding='utf-8').splitlines():
-                        line = line.strip()
-                        if not line or line.startswith('#') or '=' not in line:
-                            continue
-                        k, v = line.split('=', 1)
-                        k = k.strip()
-                        v = v.strip().strip('"').strip("'")
-                        if k == 'OPENAI_API_KEY' and v:
-                            api_key = v
-                        elif k == 'OPENAI_MODEL' and v:
-                            model = v
-                except OSError:
-                    pass
-                if api_key:
-                    break
-    return api_key, model
+
+# --- Section: Language Auto-Detection & Adaptive Mode Resolution ---
+_HINGLISH_MARKERS = {
+    'kya', 'hai', 'hain', 'kaise', 'mujhe', 'chahiye', 'batao', 'btao', 'yojana',
+    'milega', 'milti', 'kitna', 'kitne', 'kaun', 'kon', 'kisan', 'mahila', 'ghar',
+    'paisa', 'paise', 'madad', 'isme', 'iska', 'uska', 'mere', 'meri', 'hamare',
+    'sarkari', 'form', 'bharna', 'kare', 'karen', 'samjhao', 'asaan', 'bhasha',
+}
+_BUNDELI_MARKERS = {'hamai', 'humai', 'kauno', 'kaha', 'kahe', 'maiya', 'bhaiya', 'batado', 'batayiye', 'hamaye'}
+
+
+def detect_language(text, fallback_lang='en'):
+    """Detect user's language (Hindi, Hinglish, Bundeli, regional scripts, or English)."""
+    if not text or not text.strip():
+        return fallback_lang or 'en'
+    if re.search(r'[\u0900-\u097F]', text):
+        # Devanagari script: distinguish Marathi cues vs Hindi
+        low = text.lower()
+        if any(w in low for w in ['आहे', 'तुम्ही', 'माझ्या', 'कसे', 'माहिती', 'योजनेचे']):
+            return 'mr'
+        return 'hi'
+    if re.search(r'[\u0B80-\u0BFF]', text):
+        return 'ta'
+    if re.search(r'[\u0C00-\u0C7F]', text):
+        return 'te'
+    if re.search(r'[\u0980-\u09FF]', text):
+        return 'bn'
+    if re.search(r'[\u0A80-\u0AFF]', text):
+        return 'gu'
+    if re.search(r'[\u0C80-\u0CFF]', text):
+        return 'kn'
+    if re.search(r'[\u0D00-\u0D7F]', text):
+        return 'ml'
+    if re.search(r'[\u0A00-\u0A7F]', text):
+        return 'pa'
+
+    words = set(re.findall(r'[a-z]+', text.lower()))
+    if words & _BUNDELI_MARKERS:
+        return 'bundeli'
+    if len(words & _HINGLISH_MARKERS) >= 1:
+        return 'hinglish'
+    return fallback_lang if fallback_lang in LANG_NAME_MAP else 'en'
+
+
+def resolve_response_mode(user_message, requested_mode='auto'):
+    """Resolve effective response style ('simple', 'detailed', or 'technical') from user request or complexity."""
+    low = (user_message or '').lower()
+    if any(k in low for k in ['explain simply', 'simple', 'asaan', 'easy', 'short answer', 'chhota', 'brief', 'samjhao']):
+        return 'simple'
+    if any(k in low for k in ['technically', 'technical', 'legal', 'policy depth', 'rules in depth']):
+        return 'technical'
+    if any(k in low for k in ['in detail', 'detail', 'detailed', 'full detail', 'vistar', 'poori jankari', 'with examples']):
+        return 'detailed'
+
+    if requested_mode in ('simple', 'detailed', 'technical'):
+        return requested_mode
+
+    # Auto mode: adapt to question length, terminology, and language
+    detected = detect_language(user_message)
+    if detected in ('hinglish', 'bundeli') or len(user_message.split()) <= 6:
+        return 'simple'
+    if any(k in low for k in ['eligibility', 'criteria', 'exclusions', 'procedure', 'documents', 'income ceiling', 'guidelines', 'compare']):
+        return 'detailed'
+    return 'simple'
 
 
 # --- Section: Language Name Mapping ---
 LANG_NAME_MAP = {item['code']: item['name'] for item in SUPPORTED_LANGUAGES}
+LANG_NAME_MAP['hinglish'] = 'Hinglish (simple Hindi written in English/Roman script)'
+LANG_NAME_MAP['bundeli'] = 'Bundeli / simple Hindi'
 
 # --- Section: Multilingual Basic Q&A Strings (All 10 Languages) ---
 BASIC_QA_STRINGS = {
@@ -163,28 +245,59 @@ STOP_WORDS = {
     'eligibility', 'eligible', 'benefits', 'benefit', 'official', 'website', 'link',
     'isme', 'is', 'me', 'hme', 'hume', 'mujhe', 'milega', 'milta', 'milti',
     'kitna', 'kitne', 'btao', 'batao', 'iska', 'iski', 'iske', 'usme', 'labh', 'fayda',
+    'please', 'plz', 'can', 'you', 'give', 'show', 'list', 'all', 'koi', 'ek', 'se',
+    'par', 'pe', 'kar', 'kare', 'karen', 'hoti', 'hota', 'hote', 'wala', 'wali',
+    'pm', 'pradhan', 'mantri', 'mukhyamantri',
 }
 
 SYNONYMS = {
+    # Agriculture & Farmers
     'kisan': 'farmer',
     'kisani': 'farmer',
     'kheti': 'farmer',
     'krishi': 'agriculture',
+    'fasal': 'pmfby',
+    'crop': 'pmfby',
+    'sinchai': 'agriculture',
+    'tractor': 'agriculture',
+    'beej': 'agriculture',
+    'khad': 'agriculture',
+    # Women & Child
     'mahila': 'woman',
     'women': 'woman',
     'ladies': 'woman',
     'housewife': 'woman',
     'widow': 'woman',
+    'vidhwa': 'woman',
     'ladki': 'woman',
     'beti': 'woman',
     'behna': 'ladli',
+    'behen': 'ladli',
+    'laxmi': 'ladli',
+    'shadi': 'woman',
+    'pregnancy': 'woman',
+    'matritva': 'woman',
+    # Students & Education / Skills
     'padhai': 'student',
+    'padhna': 'student',
     'students': 'student',
     'college': 'student',
     'school': 'student',
     'vidyarthi': 'student',
     'yuva': 'student',
+    'scholarship': 'scholarship',
+    'chhatravritti': 'scholarship',
+    'wazir': 'scholarship',
+    'skill': 'kaushal',
+    'training': 'kaushal',
+    'naukri': 'kaushal',
+    'job': 'kaushal',
+    'rozgar': 'entrepreneur',
+    'berozgar': 'kaushal',
+    # Business, Loans & Street Vendors
     'loan': 'mudra',
+    'karz': 'mudra',
+    'rin': 'mudra',
     'business': 'entrepreneur',
     'vyapar': 'entrepreneur',
     'vyapari': 'entrepreneur',
@@ -192,30 +305,65 @@ SYNONYMS = {
     'shopkeeper': 'entrepreneur',
     'vendor': 'entrepreneur',
     'thela': 'svanidhi',
-    'rozgar': 'entrepreneur',
+    'rehri': 'svanidhi',
     'startup': 'entrepreneur',
+    'msme': 'entrepreneur',
+    'udyam': 'entrepreneur',
+    # Health & Insurance
     'hospital': 'ayushman',
     'ilaj': 'health',
+    'bimari': 'health',
     'dawai': 'janaushadhi',
+    'dawa': 'janaushadhi',
     'medicine': 'janaushadhi',
     'medical': 'health',
+    'swasthya': 'health',
     'bima': 'insurance',
+    'card': 'ayushman',
+    # Senior Citizens & Pension
     'senior': 'senior citizen',
     'budha': 'senior citizen',
+    'buzurg': 'senior citizen',
     'vridha': 'senior citizen',
     'old': 'senior citizen',
+    'pension': 'senior citizen',
+    'pention': 'senior citizen',
+    # Housing, Energy & Welfare
     'ghar': 'awas',
     'makan': 'awas',
     'house': 'awas',
+    'home': 'awas',
+    'solar': 'surya',
+    'bijli': 'surya',
+    'electricity': 'surya',
+    'rooftop': 'surya',
+    # Transport, Defence, Passport & Governance
     'driver': 'transport',
     'gadi': 'transport',
     'bike': 'e-drive',
+    'scooter': 'e-drive',
     'ev': 'e-drive',
+    'electric': 'e-drive',
     'licence': 'parivahan',
+    'license': 'parivahan',
+    'dl': 'parivahan',
     'videsh': 'passport',
+    'travel': 'passport',
+    'visa': 'passport',
+    'army': 'defence',
+    'fauji': 'defence',
+    'sainik': 'defence',
+    'veteran': 'defence',
+    'ex-serviceman': 'defence',
+    'agniveer': 'defence',
     'certificate': 'edistrict',
     'jati': 'edistrict',
+    'caste': 'edistrict',
     'niwas': 'edistrict',
+    'domicile': 'edistrict',
+    'aay': 'edistrict',
+    'samagra': 'edistrict',
+    # Hindi script keywords
     'पीएम-किसान': 'pm-kisan',
     'किसान': 'farmer',
     'लाड़ली': 'ladli',
@@ -225,6 +373,10 @@ SYNONYMS = {
     'दुकानदार': 'entrepreneur',
     'महिला': 'woman',
     'छात्र': 'student',
+    'वरिष्ठ': 'senior citizen',
+    'पेंशन': 'senior citizen',
+    'आवास': 'awas',
+    'सोलर': 'surya',
     'पात्रता': 'eligibility',
     'दस्तावेज़': 'documents',
     'लाभ': 'benefits',
@@ -233,8 +385,10 @@ SYNONYMS = {
 PROFESSION_GROUP_HINTS = {
     'farmer': 'Farmer',
     'agriculture': 'Farmer',
+    'pmfby': 'Farmer',
     'student': 'Student',
     'scholarship': 'Student',
+    'kaushal': 'Student',
     'woman': 'Woman',
     'ladli': 'Woman',
     'entrepreneur': 'Entrepreneur',
@@ -242,6 +396,30 @@ PROFESSION_GROUP_HINTS = {
     'svanidhi': 'Entrepreneur',
     'senior': 'Senior Citizen',
 }
+
+# --- Section: Citizen FAQ Knowledge Base (Practical Portal & Gov Process Doubts) ---
+CITIZEN_FAQS = [
+    (
+        ['ekyc', 'e-kyc', 'kyc', 'otp', 'biometric'],
+        "e-KYC (Electronic Know Your Customer) verifies your identity using your Aadhaar number and registered mobile OTP (or fingerprint at a CSC centre). Make sure your mobile number is linked with Aadhaar before applying on PM-KISAN, Ladli Behna, or NSP."
+    ),
+    (
+        ['dbt', 'npci', 'seeding', 'bank link', 'account link', 'kist', 'installment', 'paisa nahi aaya'],
+        "For Direct Benefit Transfer (DBT), your bank account must be Aadhaar-seeded (NPCI mapped). Visit your bank branch with Aadhaar & passbook to enable NPCI DBT seeding, and check payment status on pfms.nic.in or the official scheme portal."
+    ),
+    (
+        ['samagra', 'samagra id', 'mp portal'],
+        "Samagra ID (8-digit Family ID / 9-digit Member ID) is mandatory for Madhya Pradesh state schemes like Ladli Behna Yojana and MP e-District certificates. You can check or register it on samagra.gov.in."
+    ),
+    (
+        ['digilocker', 'digital document'],
+        "DigiLocker (digilocker.gov.in) lets you store verified digital copies of Aadhaar, PAN, Driving Licence, Marks Sheets, and Caste/Income certificates, which are accepted across all Central & State portals."
+    ),
+    (
+        ['csc', 'kiosk', 'mp online', 'mponline', 'offline', 'center'],
+        "If you cannot apply online yourself, visit your nearest Common Service Centre (CSC), Jan Seva Kendra, or MPOnline kiosk with your Aadhaar Card, Bank Passbook, and Income/Domicile certificates."
+    ),
+]
 
 
 # --- Section: Website Knowledge Base & Live Scheme Context Builder ---
@@ -297,6 +475,7 @@ def build_portal_knowledge_context():
 def find_relevant_schemes(query, lang, limit=3):
     """Find up to `limit` matching Scheme objects for displaying clickable portal cards."""
     low = query.lower()
+    low = low.replace('pm kisan', 'pm-kisan').replace('ladli behna', 'ladli').replace('ayushman bharat', 'ayushman')
     tokens = []
     for raw in re.findall(r'[\w\u0900-\u097F\u0B80-\u0BFF\u0C00-\u0C7F-]+', low):
         word = SYNONYMS.get(raw, raw)
@@ -333,37 +512,138 @@ def find_relevant_schemes(query, lang, limit=3):
     return [item[1] for item in scored[:limit]]
 
 
-# --- Section: ChatGPT (OpenAI Chat Completions) API Client ---
-def ask_chatgpt_api(user_message, lang='en', history=None):
-    """
-    Call OpenAI Chat Completions API with Policy Connect's trained system prompt.
-    Returns reply string if successful, or None if API key is missing / request fails.
-    """
-    api_key, model = _get_openai_config()
-    if not api_key:
-        return None
+# --- Section: LLM System Prompt, Usage Logging & Multi-Provider Clients ---
+def _log_ai_usage(provider, model_name, status, latency_ms, query_preview, error_message=''):
+    """Persist an AIUsageLog entry safely without interrupting user responses."""
+    try:
+        AIUsageLog.objects.create(
+            provider=provider,
+            model_name=model_name[:80],
+            status=status,
+            latency_ms=max(0, int(latency_ms)),
+            error_message=(error_message or '')[:300],
+            query_preview=(query_preview or '')[:200],
+        )
+    except Exception:
+        pass
+
+
+def _build_system_prompt(lang, mode, rag_chunks):
+    """Build a RAG-grounded, mode-adaptive, safety-hardened system prompt for Gemini/OpenAI."""
     lang_name = LANG_NAME_MAP.get(lang, 'English')
+    if mode == 'simple':
+        style_rule = (
+            "RESPONSE STYLE — SIMPLE MODE:\n"
+            "- Use very easy everyday language (simple Hindi, Hinglish, or regional language as requested).\n"
+            "- Keep sentences short and clear. Avoid legal/bureaucratic jargon.\n"
+            "- Explain difficult terms with simple everyday examples and numbered steps."
+        )
+    elif mode == 'technical':
+        style_rule = (
+            "RESPONSE STYLE — TECHNICAL / POLICY-DEPTH MODE:\n"
+            "- Provide structured, policy-accurate, and comprehensive technical details.\n"
+            "- Include statutory/eligibility criteria, income ceilings, documentation, exclusions, and official references."
+        )
+    else:
+        style_rule = (
+            "RESPONSE STYLE — DETAILED MODE:\n"
+            "- Provide thorough, well-structured explanations covering eligibility, benefits, required documents, and step-by-step application procedures.\n"
+            "- Include official .gov.in portal links and verification context."
+        )
+
+    rag_block = ""
+    if rag_chunks:
+        parts = []
+        for idx, ch in enumerate(rag_chunks, start=1):
+            url_note = f" | Official URL: {ch['official_url']}" if ch.get('official_url') else ""
+            date_note = f" | Verified: {ch['verified_date']}" if ch.get('verified_date') else ""
+            parts.append(f"[Source {idx}: {ch['title']} ({ch['source_doc']}){url_note}{date_note}]\n{ch['text']}")
+        rag_block = "RETRIEVED VERIFIED KNOWLEDGE BASE CONTEXT (RAG):\n" + "\n\n".join(parts) + "\n\n"
+
     knowledge_context = build_portal_knowledge_context()
 
-    system_prompt = (
-        "You are 'Policy Connect Sahayak' (HelpAI), the official AI assistant for the Policy Connect "
-        "Citizen Welfare & Government Scheme Discovery Portal.\n"
-        "Your job is to clear every doubt users have about:\n"
-        "1. Government schemes listed on Policy Connect (benefits, eligibility, income ceiling, documents, application steps, official .gov.in URLs).\n"
-        "2. How to use the Policy Connect website (searching, filtering by sector/group/income, saving/bookmarking policies, signing in, User Dashboard, language switching, alerts).\n"
-        "3. General guidance on Central & State (Madhya Pradesh) welfare schemes.\n\n"
-        "STRICT RULES:\n"
-        f"- Reply in {lang_name} (if the user writes in Hinglish, you may reply in clear Hinglish or {lang_name} so it's easy to understand).\n"
-        "- If the user does NOT know any scheme name and only mentions their profession/occupation or need (e.g., Farmer/Kisan, Student, Woman, Shopkeeper/Entrepreneur, Senior Citizen, House, Health, Loan), automatically recommend all matching schemes from the database and explain their benefits clearly.\n"
-        "- Be accurate, polite, concise, and structured (use short bullet points when listing schemes, documents, or steps).\n"
-        "- Always rely on the verified Policy Connect database below for scheme details and official URLs; never invent fake .gov.in links.\n"
-        "- Note clearly that Policy Connect is a discovery portal and final applications are submitted on the respective official government portals.\n\n"
+    return (
+        "You are 'HelpAI' (Policy Connect Sahayak), an intelligent, multilingual Indian Government Scheme & Citizen Assistance AI on Policy Connect.\n"
+        "You can answer:\n"
+        "1. Government scheme questions (Central & State MP: benefits, eligibility, documents, application steps, official URLs).\n"
+        "2. General knowledge, education, agriculture, healthcare, technology, and website navigation questions.\n"
+        "3. Everyday greetings and multi-turn follow-up conversations.\n\n"
+        f"{style_rule}\n\n"
+        "STRICT SAFETY & ACCURACY RULES:\n"
+        f"- Reply in {lang_name}.\n"
+        "- Never invent government schemes, fake eligibility rules, or fake .gov.in URLs.\n"
+        "- Never guarantee official eligibility; frame eligibility checks as informational guidance.\n"
+        "- Never ask the user for passwords, OTPs, bank PINs, or Aadhaar numbers.\n"
+        "- If verified data for a specific scheme detail is unavailable, honestly say so and refer to official portals (myscheme.gov.in).\n"
+        "- If the user asks broadly (e.g., 'I need financial assistance'), ask a polite clarifying question about their category/need (agriculture, education, business, health, housing).\n\n"
+        + rag_block
         + knowledge_context
     )
 
+
+def ask_gemini_api(user_message, lang='en', history=None, mode='simple', rag_chunks=None):
+    """Call Google Gemini generateContent API with RAG context and conversation history."""
+    cfg = _get_llm_config()
+    api_key = cfg['gemini_key']
+    model = cfg['gemini_model']
+    if not api_key:
+        return None, None
+
+    t0 = time.monotonic()
+    system_prompt = _build_system_prompt(lang, mode, rag_chunks or [])
+
+    contents = []
+    if isinstance(history, list):
+        for item in history[-8:]:
+            role = item.get('role')
+            content = (item.get('content') or '').strip()
+            if role in ('user', 'assistant') and content:
+                contents.append({
+                    'role': 'model' if role == 'assistant' else 'user',
+                    'parts': [{'text': content}],
+                })
+    contents.append({'role': 'user', 'parts': [{'text': user_message}]})
+
+    payload = json.dumps({
+        'system_instruction': {'parts': [{'text': system_prompt}]},
+        'contents': contents,
+        'generationConfig': {'temperature': 0.4, 'maxOutputTokens': 600},
+    }).encode('utf-8')
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    req = urllib.request.Request(url, data=payload, headers={'Content-Type': 'application/json'}, method='POST')
+
+    try:
+        with urllib.request.urlopen(req, timeout=18) as resp:
+            body = json.loads(resp.read().decode('utf-8'))
+            candidates = body.get('candidates') or []
+            if candidates:
+                parts = (candidates[0].get('content') or {}).get('parts') or []
+                text = "".join(p.get('text', '') for p in parts).strip()
+                if text:
+                    _log_ai_usage('gemini', model, 'success', (time.monotonic() - t0) * 1000, user_message)
+                    return text, 'gemini'
+    except urllib.error.HTTPError as e:
+        status = 'rate_limited' if e.code == 429 else ('invalid_key' if e.code in (401, 403) else 'error')
+        _log_ai_usage('gemini', model, status, (time.monotonic() - t0) * 1000, user_message, str(e))
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as e:
+        _log_ai_usage('gemini', model, 'error', (time.monotonic() - t0) * 1000, user_message, str(e))
+
+    return None, None
+
+
+def ask_chatgpt_api(user_message, lang='en', history=None, mode='simple', rag_chunks=None):
+    """Call OpenAI Chat Completions API with RAG context and conversation history."""
+    api_key, model = _get_openai_config()
+    if not api_key:
+        return None, None
+
+    t0 = time.monotonic()
+    system_prompt = _build_system_prompt(lang, mode, rag_chunks or [])
+
     messages = [{'role': 'system', 'content': system_prompt}]
     if isinstance(history, list):
-        for item in history[-6:]:
+        for item in history[-8:]:
             role = item.get('role')
             content = (item.get('content') or '').strip()
             if role in ('user', 'assistant') and content:
@@ -374,7 +654,7 @@ def ask_chatgpt_api(user_message, lang='en', history=None):
         'model': model,
         'messages': messages,
         'temperature': 0.4,
-        'max_tokens': 450,
+        'max_tokens': 550,
     }).encode('utf-8')
 
     req = urllib.request.Request(
@@ -388,49 +668,142 @@ def ask_chatgpt_api(user_message, lang='en', history=None):
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=18) as resp:
             body = json.loads(resp.read().decode('utf-8'))
             choices = body.get('choices') or []
             if choices:
                 content = (choices[0].get('message') or {}).get('content', '').strip()
                 if content:
-                    return content
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, KeyError):
-        return None
+                    _log_ai_usage('openai', model, 'success', (time.monotonic() - t0) * 1000, user_message)
+                    return content, 'openai'
+    except urllib.error.HTTPError as e:
+        status = 'rate_limited' if e.code == 429 else ('invalid_key' if e.code in (401, 403) else 'error')
+        _log_ai_usage('openai', model, status, (time.monotonic() - t0) * 1000, user_message, str(e))
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as e:
+        _log_ai_usage('openai', model, 'error', (time.monotonic() - t0) * 1000, user_message, str(e))
 
-    return None
+    return None, None
+
+
+def ask_configured_llm(user_message, lang='en', history=None, mode='simple', rag_chunks=None):
+    """Route to Gemini or OpenAI according to AI_PROVIDER setting, with automatic failover."""
+    cfg = _get_llm_config()
+    provider = cfg['provider']
+    order = ['openai', 'gemini'] if provider == 'openai' else ['gemini', 'openai']
+
+    for p in order:
+        if p == 'gemini' and cfg['gemini_key']:
+            reply, src = ask_gemini_api(user_message, lang=lang, history=history, mode=mode, rag_chunks=rag_chunks)
+            if reply:
+                return reply, src
+        elif p == 'openai' and cfg['openai_key']:
+            reply, src = ask_chatgpt_api(user_message, lang=lang, history=history, mode=mode, rag_chunks=rag_chunks)
+            if reply:
+                return reply, src
+    return None, None
 
 
 # --- Section: Local Fallback Assistant (When OpenAI API Key Is Not Set) ---
-def fallback_assistant_reply(user_message, matched_schemes, lang='en'):
-    """Provide a deterministic database-backed reply if ChatGPT API is unavailable."""
-    bot_str = get_chatbot_strings(lang)
-    qa = BASIC_QA_STRINGS.get(lang, BASIC_QA_STRINGS['en'])
-    low = user_message.lower()
+def _extract_income_inr(text):
+    """Parse an annual income amount from queries like '2 lakh', '1.5 lac', or '300000'."""
+    m = re.search(r'(\d+(?:\.\d+)?)\s*(lakh|lac|lakhs|lacs)\b', text)
+    if m:
+        return int(float(m.group(1)) * 100000)
+    m2 = re.search(r'\b(\d{5,7})\b', text.replace(',', ''))
+    if m2:
+        return int(m2.group(1))
+    return None
+
+
+def fallback_assistant_reply(user_message, matched_schemes, lang='en', mode='simple', rag_chunks=None):
+    """Provide a deterministic RAG-grounded reply if external LLM APIs are unavailable.
+    Returns (reply_text, is_unanswered_bool).
+    """
+    ui_lang = lang if lang in BASIC_QA_STRINGS else ('hi' if lang in ('hinglish', 'bundeli') else 'en')
+    bot_str = get_chatbot_strings(ui_lang)
+    qa = BASIC_QA_STRINGS.get(ui_lang, BASIC_QA_STRINGS['en'])
+    low = user_message.lower().strip()
 
     greetings = {'hi', 'hello', 'hey', 'namaste', 'hii', 'help', 'नमस्ते', 'नमस्कार', 'வணக்கம்', 'నమస్తే', 'নমস্কার', 'નમસ્તે', 'ನಮಸ್ತೆ', 'നമസ്തേ', 'ਨਮਸਤੇ'}
     if low in greetings or low.startswith('hi ') or low.startswith('hello '):
-        return bot_str['greeting']
+        return bot_str['greeting'], False
 
-    if any(k in low for k in ['free', 'paisa lagta', 'charge', 'official', 'fake', 'real', 'सही', 'मुफ्त', 'निःशुल्क']):
-        return qa['free_official']
+    # Broad financial assistance / guidance prompt -> ask clarifying category question
+    if any(k in low for k in ['financial assistance', 'need money', 'paise chahiye', 'madad chahiye', 'arthik sahayata']) and not matched_schemes:
+        if lang in ('hi', 'hinglish', 'bundeli'):
+            return "Bilkul! Aapko kis kaam ke liye madad chahiye — kheti (agriculture), padhai (education), business/dukaan, swasthya (health), ya ghar (housing)? Batayein taki main sahi sarkari yojana bata sakun.", False
+        return "Certainly! Are you looking for financial assistance for agriculture, education, business, healthcare, or housing? Tell me your category and I will suggest matching verified schemes.", False
 
-    if any(k in low for k in ['how to use', 'website', 'portal', 'kaise use', 'kya hai ye', 'about policy connect', 'वेबसाइट', 'पोर्टल']):
-        return qa['website']
+    if any(k in low for k in ['free', 'paisa lagta', 'charge', 'official', 'fake', 'real', 'सही', 'मुफ्त', 'निःशुल्क']) and not matched_schemes:
+        return qa['free_official'], False
+
+    if any(k in low for k in ['how to use', 'website', 'portal', 'kaise use', 'kya hai ye', 'about policy connect', 'वेबसाइट', 'पोर्टल']) and not matched_schemes:
+        return qa['website'], False
 
     if any(k in low for k in ['login', 'sign in', 'register', 'account', 'dashboard', 'save', 'bookmark', 'लॉगिन', 'खाता']):
-        return qa['login']
+        return qa['login'], False
 
     if any(k in low for k in ['language', 'hindi', 'bhasha', 'marathi', 'tamil', 'telugu', 'bengali', 'gujarati', 'kannada', 'malayalam', 'punjabi', 'भाषा']):
-        return qa['language']
+        return qa['language'], False
 
     if any(k in low for k in ['contact', 'support', 'email', 'helpline', 'संपर्क', 'ईमेल']):
-        return qa['contact']
+        return qa['contact'], False
 
+    # Check practical citizen FAQs (e-KYC, DBT/NPCI, Samagra ID, DigiLocker, CSC/MPOnline)
+    for faq_keys, faq_answer in CITIZEN_FAQS:
+        if any(k in low for k in faq_keys):
+            return faq_answer, False
+
+    # Live updates / alerts query
+    if any(k in low for k in ['latest update', 'new update', 'nayi yojana', 'latest scheme', 'alert', 'news', 'ताज़ा', 'अपडेट']):
+        updates = Scheme.objects.filter(is_published=True, is_new_update=True).order_by('-updated_at')[:5]
+        if updates:
+            lines = [f"• {localize_scheme(s, ui_lang).title}: {localize_scheme(s, ui_lang).update_note or localize_scheme(s, ui_lang).benefits}" for s in updates]
+            return "Latest Policy Updates:\n" + "\n".join(lines), False
+
+    # Sector / Category count & directory query
+    if any(k in low for k in ['kitni scheme', 'how many scheme', 'all sector', 'all categor', 'kitne sector', 'list all', 'sabhi yojana']):
+        cats = Category.objects.all().order_by('id')
+        total_db = Scheme.objects.filter(is_published=True).count()
+        cat_names = ", ".join(c.name for c in cats)
+        return f"Policy Connect currently indexes {total_db} verified schemes across {cats.count()} sectors: {cat_names}. Ask about any sector or your profession (Farmer, Student, Woman, Business, Senior Citizen)!", False
+
+    # Income-based eligibility search (e.g., "income 2 lakh", "meri aay 1.5 lakh")
+    parsed_income = _extract_income_inr(low)
+    if parsed_income is not None and any(k in low for k in ['income', 'aay', 'salary', 'kamai', 'lakh', 'lac', 'rupay', 'rs']):
+        elig = Scheme.objects.filter(is_published=True, max_income__gte=parsed_income).order_by('-is_new_update', 'id')[:5]
+        if elig:
+            lines = [f"• {localize_scheme(s, ui_lang).title} ({localize_scheme(s, ui_lang).level_display}) — Max Income: Rs. {s.max_income:,}/yr" for s in elig]
+            return f"Schemes eligible for annual income Rs. {parsed_income:,} (informational guidance — verify on official portal):\n" + "\n".join(lines), False
+
+    # State (MP) vs Central level query when no specific scheme matched
     if not matched_schemes:
+        if any(k in low for k in ['mp ', 'madhya pradesh', 'state scheme', 'rajya', 'मध्य प्रदेश']):
+            mp_schemes = Scheme.objects.filter(is_published=True).exclude(level='Central')[:5]
+            if mp_schemes:
+                lines = [f"• {localize_scheme(s, ui_lang).title}: {localize_scheme(s, ui_lang).benefits}" for s in mp_schemes]
+                return "Madhya Pradesh (State) Government Schemes:\n" + "\n".join(lines), False
+        if any(k in low for k in ['central', 'kendra', 'bharat sarkar', 'india scheme']):
+            c_schemes = Scheme.objects.filter(is_published=True, level='Central')[:5]
+            if c_schemes:
+                lines = [f"• {localize_scheme(s, ui_lang).title}: {localize_scheme(s, ui_lang).benefits}" for s in c_schemes]
+                return "Central Government Schemes:\n" + "\n".join(lines), False
         if any(k in low for k in ['pesh', 'profession', 'kaam', 'job', 'naukri', 'nahi janta', 'nahi pata', 'suggest', 'recommend', 'kon si', 'kaun si', 'kya labh', 'mere liye', 'पेशा', 'योजना']):
-            return qa['ask_profession']
-        return bot_str['not_found']
+            return qa['ask_profession'], False
+
+        # Check RAG chunks (uploaded PDFs, SchemeKnowledge like Sukanya/Ujjwala, or Admin FAQs)
+        if rag_chunks:
+            top_rag = rag_chunks[0]
+            if top_rag.get('score', 0) >= 0.05:
+                snippet = top_rag['text'][:420].strip()
+                url_part = f"\nOfficial Portal: {top_rag['official_url']}" if top_rag.get('official_url') else ""
+                return f"[{top_rag['title']}]\n{snippet}...{url_part}", False
+
+        popular = Scheme.objects.filter(is_published=True, is_new_update=True)[:3]
+        if popular:
+            names = ", ".join(localize_scheme(s, ui_lang).title for s in popular)
+            return f"{bot_str['not_found']}\n\nPopular schemes you can ask about: {names}.", True
+        return bot_str['not_found'], True
 
     # If user is asking broadly about schemes for their profession/group, summarize all matched schemes with benefits
     profession_query = any(
@@ -442,36 +815,64 @@ def fallback_assistant_reply(user_message, matched_schemes, lang='en'):
     ):
         lines = []
         for s in matched_schemes:
-            ls = localize_scheme(s, lang)
+            ls = localize_scheme(s, ui_lang)
             lines.append(f"• {ls.title} ({ls.level_display}): {ls.benefits}")
-        return qa['prof_header'] + "\n" + "\n".join(lines)
+        return qa['prof_header'] + "\n" + "\n".join(lines), False
 
-    top = localize_scheme(matched_schemes[0], lang)
+    top = localize_scheme(matched_schemes[0], ui_lang)
+    if mode in ('detailed', 'technical') or any(k in low for k in ['full detail', 'sab kuch', 'all detail', 'complete info', 'poori jankari']):
+        steps = top.apply_procedure.replace('\n', ' | ')
+        return (
+            f"{top.title} ({top.level_display})\n"
+            f"• Benefits: {top.benefits}\n"
+            f"• Eligibility (Informational): {top.eligibility} (Max Income: Rs. {top.max_income:,}/yr)\n"
+            f"• Documents: {top.documents}\n"
+            f"• How to Apply: {steps}\n"
+            f"• Official Portal: {top.official_url}"
+        ), False
+    if any(k in low for k in ['official', 'website', 'link', 'url', 'portal']) and not any(
+        k in low for k in ['doc', 'eligib', 'apply', 'benefit', 'labh']
+    ):
+        return f"Official website for {top.title}: {top.official_url}", False
     if any(k in low for k in ['doc', 'paper', 'kagaz', 'certificate', 'दस्तावेज़', 'कागदपत्रे', 'ஆவணங்கள்', 'పత్రాలు', 'নথি', 'દસ્તાવેજો', 'ದಾಖಲೆಗಳು', 'രേഖകൾ', 'ਦਸਤਾਵੇਜ਼']):
-        return bot_str['docs_reply'].format(title=top.title, documents=top.documents)
+        return bot_str['docs_reply'].format(title=top.title, documents=top.documents), False
     if any(k in low for k in ['eligib', 'criteria', 'income', 'age', 'who', 'patra', 'kaun', 'पात्रता', 'योग्य', 'தகுதி', 'అర్హత', 'যোগ্যতা', 'પાત્રતા', 'ಅರ್ಹತೆ', 'യോഗ്യത', 'ਯੋਗਤਾ']):
-        return bot_str['elig_reply'].format(title=top.title, eligibility=top.eligibility, income=top.max_income)
+        return bot_str['elig_reply'].format(title=top.title, eligibility=top.eligibility, income=top.max_income), False
     if any(k in low for k in ['apply', 'procedure', 'step', 'kaise', 'register', 'form', 'आवेदन', 'अर्ज', 'விண்ணப்ப', 'దరఖాస్తు', 'আবেদন', 'અરજી', 'ಅರ್ಜಿ', 'അപേക്ഷ', 'ਅਰਜ਼ੀ']):
         steps = top.apply_procedure.replace('\n', ' | ')
-        return bot_str['apply_reply'].format(title=top.title, steps=steps)
+        return bot_str['apply_reply'].format(title=top.title, steps=steps), False
     if any(k in low for k in ['labh', 'fayda', 'benefit', 'milega', 'milta', 'paisa', 'rupay', 'लाभ', 'फायदा', 'फायदे', 'நன்மைகள்', 'ప్రయోజనాలు', 'সুবিধা', 'લાભ', 'ಪ್ರಯೋಜನ', 'ആനുകൂല്യങ്ങൾ']):
-        return qa['benefits_prefix'].format(title=top.title, benefits=top.benefits)
+        return qa['benefits_prefix'].format(title=top.title, benefits=top.benefits), False
     return bot_str['default_reply'].format(
         title=top.title, level=top.level_display, benefits=top.benefits, eligibility=top.eligibility
-    )
+    ), False
 
 
 # --- Section: Public Entry Point for Chatbot View ---
-def get_assistant_response(user_message, lang='en', history=None):
+def get_assistant_response(user_message, lang='en', history=None, response_mode='auto', chat_lang='auto'):
     """
     Main entry point called by `api_chatbot`.
-    Uses ChatGPT API (trained on Policy Connect) first, with automatic local fallback.
+    Uses RAG retrieval + configured LLM (Gemini / OpenAI) with adaptive modes,
+    language auto-detection, and automatic RAG-grounded local fallback.
     """
-    bot_str = get_chatbot_strings(lang)
+    t0 = time.monotonic()
     msg = (user_message or '').strip()
-    if not msg:
-        return {'reply': bot_str['empty'], 'schemes': [], 'source': 'local'}
+    detected_lang = detect_language(msg, fallback_lang=lang) if chat_lang in ('auto', '', None) else chat_lang
+    ui_lang = detected_lang if detected_lang in LANG_NAME_MAP else lang
+    bot_str = get_chatbot_strings(ui_lang if ui_lang in BASIC_QA_STRINGS else lang)
 
+    if not msg:
+        return {
+            'reply': bot_str['empty'],
+            'schemes': [],
+            'sources': [],
+            'detected_lang': ui_lang,
+            'mode': 'simple',
+            'source': 'local',
+            'is_unanswered': False,
+        }
+
+    effective_mode = resolve_response_mode(msg, requested_mode=response_mode)
     matched = find_relevant_schemes(msg, lang, limit=3)
 
     # Resolve follow-up questions ("isme kya labh milega", "iska documents?") from recent chat history
@@ -483,14 +884,28 @@ def get_assistant_response(user_message, lang='en', history=None):
                 if matched:
                     break
 
-    ai_reply = ask_chatgpt_api(msg, lang=lang, history=history)
+    rag_chunks = retrieve_context(msg, top_k=4)
+    ai_reply, llm_source = ask_configured_llm(
+        msg, lang=ui_lang, history=history, mode=effective_mode, rag_chunks=rag_chunks
+    )
 
+    is_unanswered = False
     if ai_reply:
         reply = ai_reply
-        source = 'chatgpt'
+        source = llm_source
     else:
-        reply = fallback_assistant_reply(msg, matched, lang=lang)
-        source = 'local-fallback'
+        reply, is_unanswered = fallback_assistant_reply(
+            msg, matched, lang=ui_lang, mode=effective_mode, rag_chunks=rag_chunks
+        )
+        source = 'rag-fallback'
+        _log_ai_usage(
+            'local',
+            'tfidf-rag',
+            'fallback',
+            (time.monotonic() - t0) * 1000,
+            msg,
+            'No external LLM key configured or API unavailable' if not is_unanswered else 'Unanswered query in fallback',
+        )
 
     scheme_cards = []
     for s in matched:
@@ -502,8 +917,23 @@ def get_assistant_response(user_message, lang='en', history=None):
             'level': ls.level_display,
         })
 
+    sources = [
+        {
+            'title': ch['title'],
+            'official_url': ch.get('official_url', ''),
+            'source_doc': ch.get('source_doc', ''),
+            'verified_date': ch.get('verified_date', ''),
+        }
+        for ch in rag_chunks[:3]
+        if ch.get('score', 0) >= 0.1
+    ]
+
     return {
         'reply': reply,
         'schemes': scheme_cards,
+        'sources': sources,
+        'detected_lang': ui_lang,
+        'mode': effective_mode,
         'source': source,
+        'is_unanswered': is_unanswered,
     }

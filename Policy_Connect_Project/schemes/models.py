@@ -1,13 +1,23 @@
+"""
+Database models for the Policy Connect application.
+
+Defines scheme categories, government schemes, email subscribers,
+homepage hero slides, singleton site settings, user profiles,
+saved/bookmarked policies, and portal notifications.
+"""
+
 from django.conf import settings
 from django.db import models
 
 
 # --- Section: Scheme Category Model ---
 class Category(models.Model):
+    """Represents a government policy sector/category (e.g., Agriculture, Education)."""
+
     name = models.CharField(max_length=150)
-    slug = models.SlugField(unique=True)
-    total_count = models.IntegerField(default=0)
-    icon = models.CharField(max_length=50, default='fa-folder')
+    slug = models.SlugField(unique=True)  # URL-friendly unique identifier
+    total_count = models.IntegerField(default=0)  # Total indexed schemes displayed on UI
+    icon = models.CharField(max_length=50, default='fa-folder')  # FontAwesome icon class
 
     class Meta:
         verbose_name_plural = "Categories"
@@ -18,6 +28,8 @@ class Category(models.Model):
 
 # --- Section: Government Scheme Model ---
 class Scheme(models.Model):
+    """Stores details of a Central or State (Madhya Pradesh) government welfare scheme."""
+
     LEVEL_CHOICES = [
         ('Central', 'Central Government'),
         ('State (MP)', 'State Government (Madhya Pradesh)'),
@@ -41,10 +53,10 @@ class Scheme(models.Model):
     eligibility = models.TextField()
     documents = models.TextField()
     apply_procedure = models.TextField()
-    official_url = models.URLField(default='https://www.myscheme.gov.in/')
+    official_url = models.URLField(default='https://www.myscheme.gov.in/')  # Verified .gov.in portal link
     document_file = models.FileField(upload_to='scheme_docs/', blank=True, null=True)
     is_published = models.BooleanField(default=True)
-    is_new_update = models.BooleanField(default=False)
+    is_new_update = models.BooleanField(default=False)  # Highlights scheme in Latest Updates ticker/badge
     update_note = models.CharField(max_length=255, blank=True, default='')
     updated_at = models.DateField(auto_now=True)
 
@@ -54,6 +66,8 @@ class Scheme(models.Model):
 
 # --- Section: Email Alert Subscriber Model ---
 class Subscriber(models.Model):
+    """Stores citizens subscribed to email alerts for scheme updates."""
+
     email = models.EmailField(unique=True)
     preferred_category = models.CharField(max_length=150, default='All')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -64,6 +78,8 @@ class Subscriber(models.Model):
 
 # --- Section: Home Hero Carousel Slide Model ---
 class HeroSlide(models.Model):
+    """Configurable hero banner slides displayed in the homepage carousel."""
+
     THEME_CHOICES = [
         ('slide-theme-1', 'Sky Blue & Warm Gold'),
         ('slide-theme-2', 'Fresh Green & Cream'),
@@ -82,7 +98,7 @@ class HeroSlide(models.Model):
     theme = models.CharField(max_length=30, choices=THEME_CHOICES, default='slide-theme-1')
     badge_value = models.CharField(max_length=40, blank=True, default='')
     badge_label = models.CharField(max_length=100, blank=True, default='')
-    order = models.PositiveIntegerField(default=1)
+    order = models.PositiveIntegerField(default=1)  # Controls slide display sequence
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -96,6 +112,7 @@ class HeroSlide(models.Model):
 
 # --- Section: Singleton Website Settings Model ---
 class SiteSettings(models.Model):
+    """Singleton model holding editable portal branding, About text, and footer credits."""
     topbar_text = models.CharField(
         max_length=200,
         default='भारत सरकार | Government of India • Citizen Welfare Portal',
@@ -147,12 +164,15 @@ class SiteSettings(models.Model):
 
     @classmethod
     def get_solo(cls):
+        """Return the single SiteSettings row (pk=1), creating it with defaults if missing."""
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
 
 
 # --- Section: Citizen User Profile Model ---
 class UserProfile(models.Model):
+    """Stores citizen demographics (group, state, income) for personalized scheme matching."""
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
     phone = models.CharField(max_length=20, blank=True, default='')
     state = models.CharField(max_length=80, default='Madhya Pradesh')
@@ -167,13 +187,15 @@ class UserProfile(models.Model):
 
 # --- Section: Saved / Bookmarked Policy Model ---
 class SavedPolicy(models.Model):
+    """Links a user to a bookmarked Scheme with optional personal notes."""
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_policies')
     scheme = models.ForeignKey(Scheme, on_delete=models.CASCADE, related_name='saved_by_users')
     notes = models.CharField(max_length=255, blank=True, default='')
     saved_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ('user', 'scheme')
+        unique_together = ('user', 'scheme')  # Prevent duplicate bookmarks of the same scheme
         ordering = ['-saved_at']
         verbose_name_plural = "Saved Policies"
 
@@ -183,6 +205,8 @@ class SavedPolicy(models.Model):
 
 # --- Section: Portal Notification & Read Tracking Models ---
 class PortalNotification(models.Model):
+    """Broadcast notifications (scheme updates, announcements, deadlines) shown to users."""
+
     TYPE_CHOICES = [
         ('scheme_update', 'Scheme Update'),
         ('announcement', 'Portal Announcement'),
@@ -204,6 +228,8 @@ class PortalNotification(models.Model):
 
 
 class UserNotificationRead(models.Model):
+    """Tracks which PortalNotification entries a user has already marked as read."""
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='read_notifications')
     notification = models.ForeignKey(PortalNotification, on_delete=models.CASCADE, related_name='read_by')
     read_at = models.DateTimeField(auto_now_add=True)
@@ -213,3 +239,170 @@ class UserNotificationRead(models.Model):
 
     def __str__(self):
         return f"{self.user.username} read {self.notification.title}"
+
+
+# --- Section: HelpAI Conversation, RAG Knowledge Base, Feedback & Usage Models ---
+class ChatSession(models.Model):
+    """Stores a persistent HelpAI conversation session for a logged-in user or anonymous visitor."""
+
+    MODE_CHOICES = [
+        ('auto', 'Auto Mode'),
+        ('simple', 'Simple Explanation'),
+        ('detailed', 'Detailed Explanation'),
+        ('technical', 'Technical Explanation'),
+    ]
+
+    session_key = models.CharField(max_length=64, unique=True, db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='helpai_sessions'
+    )
+    preferred_language = models.CharField(max_length=20, default='auto')
+    response_mode = models.CharField(max_length=20, choices=MODE_CHOICES, default='auto')
+    user_category = models.CharField(max_length=60, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        owner = self.user.username if self.user else 'Guest'
+        return f"HelpAI Session ({owner} - {self.session_key[:8]})"
+
+
+class ChatMessage(models.Model):
+    """Stores individual user and assistant turns within a ChatSession."""
+
+    ROLE_CHOICES = [
+        ('user', 'User'),
+        ('assistant', 'Assistant'),
+    ]
+
+    session = models.ForeignKey(ChatSession, on_delete=models.CASCADE, related_name='messages')
+    role = models.CharField(max_length=15, choices=ROLE_CHOICES)
+    content = models.TextField()
+    detected_language = models.CharField(max_length=20, blank=True, default='en')
+    response_mode = models.CharField(max_length=20, blank=True, default='auto')
+    source_type = models.CharField(max_length=30, blank=True, default='local')
+    is_unanswered = models.BooleanField(default=False)
+    retrieved_sources = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f"[{self.role}] {self.content[:50]}"
+
+
+class SchemeKnowledge(models.Model):
+    """Structured verified government scheme knowledge record used by the RAG retriever."""
+
+    scheme = models.ForeignKey(Scheme, null=True, blank=True, on_delete=models.SET_NULL, related_name='knowledge_entries')
+    scheme_name = models.CharField(max_length=255, unique=True)
+    description = models.TextField()
+    objectives = models.TextField(blank=True, default='')
+    eligibility = models.TextField()
+    benefits = models.TextField()
+    required_documents = models.TextField()
+    application_procedure = models.TextField()
+    important_dates = models.CharField(max_length=255, blank=True, default='Open year-round / check official portal')
+    official_website = models.URLField(default='https://www.myscheme.gov.in/')
+    source_document = models.CharField(max_length=255, blank=True, default='Official Government Portal')
+    last_verified_date = models.DateField(auto_now=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['scheme_name']
+        verbose_name_plural = "Scheme Knowledge Entries"
+
+    def __str__(self):
+        return self.scheme_name
+
+
+class KnowledgeDocument(models.Model):
+    """Uploaded government PDF/text document indexed into chunks for HelpAI RAG retrieval."""
+
+    title = models.CharField(max_length=255)
+    file = models.FileField(upload_to='knowledge_docs/')
+    extracted_text = models.TextField(blank=True, default='')
+    chunk_count = models.PositiveIntegerField(default=0)
+    is_indexed = models.BooleanField(default=False)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-uploaded_at']
+
+    def __str__(self):
+        return f"{self.title} ({self.chunk_count} chunks)"
+
+
+class FAQ(models.Model):
+    """Admin-managed Frequently Asked Questions with both Simple and Detailed answers."""
+
+    question = models.CharField(max_length=300)
+    answer_simple = models.TextField()
+    answer_detailed = models.TextField(blank=True, default='')
+    category_tag = models.CharField(max_length=80, default='General')
+    language = models.CharField(max_length=20, default='en')
+    is_active = models.BooleanField(default=True)
+    order = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = "HelpAI FAQ"
+        verbose_name_plural = "HelpAI FAQs"
+
+    def __str__(self):
+        return self.question
+
+
+class UserFeedback(models.Model):
+    """Stores citizen helpful/not-helpful ratings and optional comments on HelpAI replies."""
+
+    RATING_CHOICES = [
+        ('helpful', 'Helpful'),
+        ('not_helpful', 'Not Helpful'),
+    ]
+
+    message = models.ForeignKey(ChatMessage, on_delete=models.CASCADE, related_name='feedbacks')
+    session = models.ForeignKey(ChatSession, on_delete=models.CASCADE, related_name='feedbacks')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    rating = models.CharField(max_length=20, choices=RATING_CHOICES)
+    comment = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.rating} on msg #{self.message_id}"
+
+
+class AIUsageLog(models.Model):
+    """Tracks LLM/RAG API usage, latency, and errors for admin monitoring."""
+
+    STATUS_CHOICES = [
+        ('success', 'Success'),
+        ('error', 'Error'),
+        ('rate_limited', 'Rate Limited'),
+        ('invalid_key', 'Invalid API Key'),
+        ('fallback', 'Local RAG Fallback'),
+    ]
+
+    provider = models.CharField(max_length=30, default='local')
+    model_name = models.CharField(max_length=80, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='success')
+    latency_ms = models.PositiveIntegerField(default=0)
+    error_message = models.CharField(max_length=300, blank=True, default='')
+    query_preview = models.CharField(max_length=200, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.provider} ({self.status}) - {self.latency_ms}ms"

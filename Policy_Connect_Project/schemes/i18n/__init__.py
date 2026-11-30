@@ -36,6 +36,7 @@ def get_request_language(request):
 
 
 def get_language_meta(lang):
+    """Return metadata dict (code, name, native label, short label) for a language code."""
     for item in SUPPORTED_LANGUAGES:
         if item['code'] == lang:
             return item
@@ -561,6 +562,7 @@ def get_ui_strings(lang):
 
 # --- Section: Site Settings & Hero Slide Localization ---
 def localize_site_settings(settings_obj, lang):
+    """Return a dict of SiteSettings fields translated into `lang` with English defaults."""
     if settings_obj is None:
         return None
     fields = [
@@ -578,6 +580,7 @@ def localize_site_settings(settings_obj, lang):
 
 
 def localize_hero_slides(slides, lang):
+    """Return a list of HeroSlide dicts with translated text fields for `lang`."""
     result = []
     for sl in slides:
         item = {
@@ -657,16 +660,20 @@ class LocalizedScheme:
 
 
 def localize_category(cat, lang):
+    """Wrap a Category instance in a LocalizedCategory proxy for `lang`."""
     return LocalizedCategory(cat, lang)
 
 
 def localize_scheme(scheme, lang):
+    """Wrap a Scheme instance in a LocalizedScheme proxy for `lang`."""
     return LocalizedScheme(scheme, lang)
 
 
 def get_chatbot_strings(lang):
+    """Return localized HelpAI chatbot UI/fallback strings for `lang`."""
     return CHATBOT_STRINGS.get(lang, CHATBOT_STRINGS['en'])
 
 
 def get_subscribe_strings(lang):
+    """Return localized email subscription response messages for `lang`."""
     return SUBSCRIBE_STRINGS.get(lang, SUBSCRIBE_STRINGS['en'])

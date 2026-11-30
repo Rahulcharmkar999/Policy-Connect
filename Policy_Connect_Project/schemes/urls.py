@@ -11,6 +11,8 @@ urlpatterns = [
     path('api/schemes/', views.api_schemes, name='api_schemes'),
     path('api/subscribe/', views.api_subscribe, name='api_subscribe'),
     path('api/chatbot/', views.api_chatbot, name='api_chatbot'),
+    path('api/chatbot/history/', views.api_chatbot_history, name='api_chatbot_history'),
+    path('api/chatbot/feedback/', views.api_chatbot_feedback, name='api_chatbot_feedback'),
     path('api/set-language/', views.api_set_language, name='api_set_language'),
 
     # --- Section: Authentication & Dashboards ---
