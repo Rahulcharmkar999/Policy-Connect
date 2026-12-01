@@ -1,5 +1,6 @@
 {# Template: Citizen SSO Auth Page — Combined Sign In (Mobile/Username/Email) & Sign Up panel #}
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Sign In | Policy Connect{% endblock %}
 
@@ -135,30 +136,8 @@
     </div>
 </div>
 
-<script>
-// --- Section: SSO Login Method & Sign-In/Sign-Up Toggle ---
-/** Update identifier input placeholder when switching between Mobile, Username, or Email tabs. */
-function setLoginMethod(method, btn) {
-    document.querySelectorAll('.sso-method-tab').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const input = document.getElementById('ssoIdentifier');
-    if (method === 'mobile') input.placeholder = 'Mobile*';
-    else if (method === 'username') input.placeholder = 'Username*';
-    else input.placeholder = 'Email*';
-    input.focus();
-}
+{% endblock %}
 
-/** Toggle visibility between the Sign In and Sign Up panels. */
-function switchAuthMode(mode) {
-    const signIn = document.getElementById('signInPanel');
-    const signUp = document.getElementById('signUpPanel');
-    if (mode === 'signup') {
-        signIn.style.display = 'none';
-        signUp.style.display = 'block';
-    } else {
-        signUp.style.display = 'none';
-        signIn.style.display = 'block';
-    }
-}
-</script>
+{% block extra_scripts %}
+<script src="{% static 'js/auth_login_toggle.js' %}?v=20261201"></script>
 {% endblock %}

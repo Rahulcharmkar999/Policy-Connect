@@ -1,0 +1,88 @@
+{% comment %}Homepage Browse Schemes by Sector (9 Ministry Categories Grid){% endcomment %}
+<section id="categories" class="section-block">
+    <div class="section-title">
+        <div>
+            <h2><i class="fa-solid fa-layer-group"></i> {{ t.browse_by_sector }}</h2>
+            <p class="section-subtitle">{{ t.browse_by_sector_desc }}</p>
+        </div>
+    </div>
+
+    <div class="category-grid" id="categoryGrid">
+        {% for cat in categories %}
+        <a class="category-card" href="{% url 'category_detail' cat.slug %}" title="Open {{ cat.name }} Schemes">
+            <div class="cat-logo-center">
+                {% if cat.slug == 'agriculture-rural-environment' %}
+                <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="#F0FDF4" stroke="#16A34A" stroke-width="2" stroke-dasharray="4 3"/>
+                    <path d="M40 56V32" stroke="#15803D" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M40 38C40 28 52 24 56 26C56 36 48 42 40 38Z" fill="#22C55E"/>
+                    <path d="M40 42C40 32 28 28 24 30C24 40 32 46 40 42Z" fill="#15803D"/>
+                    <path d="M24 56H56" stroke="#D97706" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                {% elif cat.slug == 'business-self-employed' %}
+                <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2" stroke-dasharray="4 3"/>
+                    <rect x="20" y="30" width="40" height="26" rx="5" fill="#D97706"/>
+                    <path d="M32 30V25C32 23 34 21 36 21H44C46 21 48 23 48 25V30" stroke="#0B2C52" stroke-width="3" fill="none"/>
+                    <path d="M20 41H60" stroke="#FDE68A" stroke-width="2.5"/>
+                    <circle cx="40" cy="41" r="4" fill="#FFFFFF"/>
+                </svg>
+                {% elif cat.slug == 'citizenship-visa-passports' %}
+                <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2" stroke-dasharray="4 3"/>
+                    <rect x="25" y="19" width="30" height="42" rx="4" fill="#1E3A8A"/>
+                    <circle cx="40" cy="36" r="9" stroke="#FBBF24" stroke-width="2" fill="none"/>
+                    <path d="M31 36H49M40 27V45" stroke="#FBBF24" stroke-width="1.5"/>
+                    <rect x="31" y="50" width="18" height="3" rx="1.5" fill="#FBBF24"/>
+                </svg>
+                {% elif cat.slug == 'benefits-social-development' %}
+                <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" stroke-dasharray="4 3"/>
+                    <path d="M40 20C48 20 56 26 56 36C56 46 46 56 40 60C34 56 24 46 24 36C24 26 32 20 40 20Z" fill="#FF9933" opacity="0.9"/>
+                    <circle cx="40" cy="34" r="7" fill="#FFFFFF"/>
+                    <path d="M29 48C32 43 48 43 51 48" stroke="#138808" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                </svg>
+                {% elif cat.slug == 'driving-transport' %}
+                <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" stroke-dasharray="4 3"/>
+                    <path d="M22 44L27 31H53L58 44V54H52V50H28V54H22V44Z" fill="#6D28D9"/>
+                    <path d="M29 34L26 42H54L51 34H29Z" fill="#DDD6FE"/>
+                    <circle cx="29" cy="46" r="3.5" fill="#FCD34D"/>
+                    <circle cx="51" cy="46" r="3.5" fill="#FCD34D"/>
+                </svg>
+                {% elif cat.slug == 'education-learning' %}
+                <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="#F0FDFA" stroke="#0D9488" stroke-width="2" stroke-dasharray="4 3"/>
+                    <path d="M40 23L62 34L40 45L18 34L40 23Z" fill="#0F766E"/>
+                    <path d="M27 40V51C27 54 33 57 40 57C47 57 53 54 53 51V40L40 46L27 40Z" fill="#14B8A6"/>
+                    <path d="M58 36V49" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                {% elif cat.slug == 'defence-foreign-affairs' %}
+                <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="#F8FAFC" stroke="#0B2C52" stroke-width="2" stroke-dasharray="4 3"/>
+                    <path d="M40 19L56 26V40C56 50 48 58 40 61C32 58 24 50 24 40V26L40 19Z" fill="#0B2C52"/>
+                    <path d="M40 27L43 34H50L44.5 38.5L46.5 45.5L40 41.5L33.5 45.5L35.5 38.5L30 34H37L40 27Z" fill="#FF9933"/>
+                </svg>
+                {% elif cat.slug == 'health-wellness' %}
+                <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="#FFF1F2" stroke="#E11D48" stroke-width="2" stroke-dasharray="4 3"/>
+                    <path d="M40 57C40 57 21 45 21 32C21 25.5 26 21 32 21C35.8 21 38.8 23 40 25.5C41.2 23 44.2 21 48 21C54 21 59 25.5 59 32C59 45 40 57 40 57Z" fill="#E11D48"/>
+                    <path d="M37 30H43V35H48V41H43V46H37V41H32V35H37V30Z" fill="#FFFFFF"/>
+                </svg>
+                {% else %}
+                <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="#F0F9FF" stroke="#0284C7" stroke-width="2" stroke-dasharray="4 3"/>
+                    <path d="M40 20L58 30H22L40 20Z" fill="#0B2C52"/>
+                    <rect x="26" y="33" width="5" height="17" fill="#0284C7"/>
+                    <rect x="37.5" y="33" width="5" height="17" fill="#FF9933"/>
+                    <rect x="49" y="33" width="5" height="17" fill="#138808"/>
+                    <rect x="21" y="52" width="38" height="5" rx="2" fill="#0B2C52"/>
+                </svg>
+                {% endif %}
+            </div>
+            <div class="cat-title">{{ cat.name }}</div>
+            <span class="cat-pill">{{ cat.total_count }} {{ t.schemes_count_label }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>

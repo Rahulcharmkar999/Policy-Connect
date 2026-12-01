@@ -1,0 +1,111 @@
+{% comment %}HelpAI Scheme Assistant Popup Widget{% endcomment %}
+<div class="chatbot-panel" id="chatbotPanel" role="dialog" aria-label="HelpAI Scheme Assistant">
+    <div class="chatbot-header">
+        <div class="chatbot-title">
+            <span class="helpai-mascot-lg" aria-hidden="true">
+                <svg viewBox="0 0 64 64" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="32" y1="6" x2="32" y2="14" stroke="#0066FF" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="32" cy="6" r="4" fill="#0066FF"/>
+                    <path d="M16 14H48C54.6 14 60 19.4 60 26V38C60 44.6 54.6 50 48 50H26L15 58V48.5C11.9 46.4 10 42.9 10 38V26C10 19.4 15.4 14 22 14" stroke="#0066FF" stroke-width="4.5" stroke-linejoin="round" fill="#FFFFFF"/>
+                    <rect x="17" y="21" width="30" height="21" rx="9" fill="#071D38"/>
+                    <path d="M23 30C24 27.5 27.5 27.5 28.5 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M35.5 30C36.5 27.5 40 27.5 41 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M29 35.5C30.5 37.5 33.5 37.5 35 35.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <div>
+                <div class="helpai-title-row">
+                    <strong>Help<span style="color:#60A5FA;">AI</span></strong>
+                    <span class="helpai-status-pill" id="helpaiStatusPill"><span class="status-dot"></span> Online</span>
+                </div>
+                <span>{{ t.helpai_subtitle }}</span>
+            </div>
+        </div>
+        <div class="chatbot-header-actions">
+            <button type="button" class="chatbot-icon-btn" id="chatbotHandsFreeBtn" onclick="toggleContinuousVoice()" title="Continuous Voice Conversation On/Off" aria-label="Toggle Continuous Voice Mode">
+                <i class="fa-solid fa-headset"></i>
+            </button>
+            <button type="button" class="chatbot-voice-toggle active" id="chatbotVoiceToggle" onclick="toggleVoiceOutput()" title="Voice Output On/Off" aria-label="Toggle Voice Output">
+                <i class="fa-solid fa-volume-high"></i>
+            </button>
+            <button type="button" class="chatbot-icon-btn" onclick="clearChatbotHistory()" title="Clear Chat" aria-label="Clear Chat">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+            <button type="button" class="chatbot-icon-btn" onclick="minimizeChatbot()" title="Minimize HelpAI" aria-label="Minimize HelpAI">
+                <i class="fa-solid fa-minus"></i>
+            </button>
+            <button type="button" class="chatbot-close" onclick="toggleChatbot()" title="Close HelpAI" aria-label="Close HelpAI">&times;</button>
+        </div>
+    </div>
+
+    <!-- Adaptive Response Style & Language Preferences -->
+    <div class="chatbot-prefs-bar">
+        <label class="chatbot-pref-pill" title="Response Explanation Style">
+            <i class="fa-solid fa-sliders"></i>
+            <select id="chatbotModeSelect" class="chatbot-pref-select" aria-label="Response Style">
+                <option value="auto" selected>Auto Mode</option>
+                <option value="simple">Simple Mode</option>
+                <option value="detailed">Detailed Mode</option>
+                <option value="technical">Technical Mode</option>
+            </select>
+            <i class="fa-solid fa-chevron-down pref-caret" aria-hidden="true"></i>
+        </label>
+        <label class="chatbot-pref-pill" title="Preferred Chat Language">
+            <i class="fa-solid fa-language"></i>
+            <select id="chatbotLangSelect" class="chatbot-pref-select" aria-label="Chat Language">
+                <option value="auto" selected>Lang: Auto</option>
+                <option value="en">English</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="hinglish">Hinglish</option>
+                <option value="bundeli">Bundeli</option>
+                <option value="mr">मराठी (Marathi)</option>
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="bn">বাংলা (Bengali)</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+                <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+            </select>
+            <i class="fa-solid fa-chevron-down pref-caret" aria-hidden="true"></i>
+        </label>
+    </div>
+
+    <div class="chatbot-quick-chips">
+        <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_pmkisan_q|escapejs }}')">{{ t.helpai_chip_pmkisan }}</button>
+        <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_ladli_q|escapejs }}')">{{ t.helpai_chip_ladli }}</button>
+        <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_ayushman_q|escapejs }}')">{{ t.helpai_chip_ayushman }}</button>
+        <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_scholarship_q|escapejs }}')">{{ t.helpai_chip_scholarship }}</button>
+        <button type="button" onclick="askChatbotQuick('Show me government schemes and benefits for Farmers')">Farmer Benefits</button>
+        <button type="button" onclick="askChatbotQuick('Show me government business loans like MUDRA and PM SVANidhi')">Business Loans</button>
+    </div>
+
+    <div class="chatbot-messages" id="chatbotMessages" aria-live="polite">
+        <div class="chat-msg bot">
+            <div>{{ t.helpai_welcome }}</div>
+            <div class="chat-msg-controls">
+                <button type="button" class="chat-speak-btn" onclick="speakMessageBtn(this)" title="Listen / Repeat">
+                    <i class="fa-solid fa-volume-high"></i> Listen
+                </button>
+                <button type="button" class="chat-speak-btn" onclick="pauseOrResumeSpeech(this)" title="Play / Pause Voice">
+                    <i class="fa-solid fa-pause"></i>
+                </button>
+                <button type="button" class="chat-speak-btn" onclick="stopSpeaking()" title="Stop Voice">
+                    <i class="fa-solid fa-stop"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="chatbot-voice-status" id="chatbotVoiceStatus" style="display:none;"></div>
+
+    <form class="chatbot-input-row" onsubmit="sendChatbotMessage(event)">
+        <button type="button" class="chatbot-mic-btn" id="chatbotMicBtn" onclick="toggleVoiceInput()" title="Speak your question (Push-to-Talk or Continuous)" aria-label="Speak your question">
+            <i class="fa-solid fa-microphone"></i>
+        </button>
+        <input type="text" id="chatbotInput" placeholder="{{ t.helpai_placeholder }}" autocomplete="off" aria-label="Type your question">
+        <button type="submit" class="btn btn-primary btn-sm" aria-label="Send message">
+            <i class="fa-solid fa-paper-plane"></i>
+        </button>
+    </form>
+</div>

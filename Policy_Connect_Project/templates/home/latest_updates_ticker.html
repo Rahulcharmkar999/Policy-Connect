@@ -1,0 +1,24 @@
+{% comment %}Homepage Live Updates Marquee Ticker{% endcomment %}
+<div class="ticker-bar">
+    <div class="ticker-badge"><i class="fa-solid fa-bullhorn"></i> {{ t.latest_updates_badge }}</div>
+    <div class="ticker-marquee">
+        <div class="ticker-track">
+            {% for u in latest_updates %}
+                <a href="{{ u.official_url }}" target="_blank" rel="noopener noreferrer" class="ticker-item">
+                    <span class="ticker-tag">{{ u.level }}</span>
+                    <strong>{{ u.title }}</strong> — {{ u.update_note }}
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+                <span class="ticker-sep">&bull;</span>
+            {% endfor %}
+            {% for u in latest_updates %}
+                <a href="{{ u.official_url }}" target="_blank" rel="noopener noreferrer" class="ticker-item">
+                    <span class="ticker-tag">{{ u.level }}</span>
+                    <strong>{{ u.title }}</strong> — {{ u.update_note }}
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+                <span class="ticker-sep">&bull;</span>
+            {% endfor %}
+        </div>
+    </div>
+</div>

@@ -1,0 +1,87 @@
+{% comment %}User Dashboard Tab: My Profile & Personalized Recommendations{% endcomment %}
+<div class="ud-subpage-bar">
+    <a href="?tab=overview" class="btn btn-sm btn-outline">&larr; {{ t.ud_back_overview }}</a>
+</div>
+<div class="dash-grid-2">
+    <div class="dash-card">
+        <div class="dash-card-header">
+            <h3><i class="fa-solid fa-id-card"></i> {{ t.ud_profile_details }}</h3>
+            <span class="dash-chip">{{ t.ud_saved_to_account }}</span>
+        </div>
+        <form method="post" class="dash-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_profile">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>{{ t.ud_first_name }}</label>
+                    <input type="text" name="first_name" value="{{ request.user.first_name }}" placeholder="{{ t.ud_first_name }}">
+                </div>
+                <div class="form-group">
+                    <label>{{ t.ud_last_name }}</label>
+                    <input type="text" name="last_name" value="{{ request.user.last_name }}" placeholder="{{ t.ud_last_name }}">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>{{ t.ud_email }}</label>
+                    <input type="email" name="email" value="{{ request.user.email }}" placeholder="email@example.com">
+                </div>
+                <div class="form-group">
+                    <label>{{ t.ud_mobile }}</label>
+                    <input type="text" name="phone" value="{{ profile.phone }}" placeholder="+91 98XXXXXXXX">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>{{ t.ud_state }}</label>
+                    <input type="text" name="state" value="{{ profile.state }}">
+                </div>
+                <div class="form-group">
+                    <label>{{ t.ud_district }}</label>
+                    <input type="text" name="district" value="{{ profile.district }}" placeholder="e.g. Bhopal">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>{{ t.ud_citizen_cat }}</label>
+                    <select name="citizen_group">
+                        {% for val, label in group_choices %}
+                        <option value="{{ val }}" {% if profile.citizen_group == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>{{ t.ud_annual_income }}</label>
+                    <input type="number" name="annual_income" value="{{ profile.annual_income }}" min="0" step="10000">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-floppy-disk"></i> {{ t.ud_save_profile }}
+            </button>
+        </form>
+    </div>
+
+    <div class="dash-card">
+        <div class="dash-card-header">
+            <h3><i class="fa-solid fa-wand-magic-sparkles"></i> {{ t.ud_recommended }}</h3>
+            <span class="dash-chip dash-chip-green">{{ t.ud_based_profile }}</span>
+        </div>
+        {% if recommended_schemes %}
+        <div class="dash-mini-list">
+            {% for s in recommended_schemes %}
+            <div class="dash-mini-item">
+                <div>
+                    <a href="{% url 'scheme_detail' s.id %}" class="mini-title">{{ s.title }}</a>
+                    <div class="mini-meta">
+                        <span>{{ s.level }}</span> • <span>{{ s.target_group }}</span> • <span>{{ s.category.name }}</span>
+                    </div>
+                </div>
+                <a href="{% url 'scheme_detail' s.id %}" class="btn btn-sm btn-outline">View</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="dash-empty">Update your citizen category and income to see matched schemes.</p>
+        {% endif %}
+    </div>
+</div>

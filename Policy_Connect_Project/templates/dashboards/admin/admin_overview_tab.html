@@ -1,0 +1,38 @@
+{% comment %}Admin Dashboard Tab: Overview (Recent Schemes & Latest Users){% endcomment %}
+<div class="ad-grid-2">
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3><i class="fa-solid fa-file-contract"></i> {{ t.ad_recent_schemes }}</h3>
+            <a href="?tab=policies" class="btn btn-sm btn-outline">{{ t.ad_manage_all }} &rarr;</a>
+        </div>
+        <div class="dash-mini-list">
+            {% for s in schemes|slice:":5" %}
+            <div class="dash-mini-item">
+                <div>
+                    <strong class="mini-title">{{ s.title }}</strong>
+                    <div class="mini-meta">{{ s.category.name }} • {{ s.level }} • {% if s.is_published %}Published{% else %}Draft{% endif %}</div>
+                </div>
+                <a href="?tab=policies&edit_scheme={{ s.id }}" class="btn btn-sm btn-outline">Edit</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3><i class="fa-solid fa-users"></i> {{ t.ad_latest_users }}</h3>
+            <a href="?tab=users" class="btn btn-sm btn-outline">{{ t.ud_view_all }} &rarr;</a>
+        </div>
+        <div class="dash-mini-list">
+            {% for u in users_list|slice:":5" %}
+            <div class="dash-mini-item">
+                <div>
+                    <strong class="mini-title">{{ u.username }} {% if u.get_full_name %}({{ u.get_full_name }}){% endif %}</strong>
+                    <div class="mini-meta">{{ u.email|default:"No email" }} • {% if u.is_staff %}Admin{% else %}Citizen{% endif %} • {{ u.saved_count }} saved</div>
+                </div>
+                <a href="?tab=users&view_user={{ u.id }}" class="btn btn-sm btn-outline">Profile</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>

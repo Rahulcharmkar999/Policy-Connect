@@ -1,0 +1,97 @@
+{% comment %}Homepage About Policy Connect & What Policy Connect Does Sections{% endcomment %}
+{% load static %}
+<section id="about" class="about-portal-panel">
+    <div class="about-split">
+        <div class="about-text">
+            <h2>{{ site_settings.about_heading|default:"About" }}</h2>
+            <p>{{ site_settings.about_paragraph_1 }}</p>
+            <p>{{ site_settings.about_paragraph_2 }}</p>
+            <p>{{ site_settings.about_paragraph_3 }}</p>
+        </div>
+
+        <div class="about-media-wrap">
+            <div class="about-media-stack">
+                <div class="about-media-card">
+                    <div class="about-media-top">
+                        <span class="media-dot red"></span>
+                        <span class="media-dot yellow"></span>
+                        <span class="media-dot green"></span>
+                        <span class="media-url"><i class="fa-solid fa-lock"></i> policyconnect.gov.in</span>
+                    </div>
+                    <div class="about-media-body">
+                        <div class="media-emblem"><i class="fa-solid fa-landmark"></i></div>
+                        <h4>{{ site_settings.about_card_title|default:"One Nation, One Policy Platform" }}</h4>
+                        <p>{{ total_schemes }}+ {{ t.verified_schemes_sectors }}</p>
+                        <div class="media-pills">
+                            <span><i class="fa-solid fa-circle-check"></i> {{ t.central_govt }}</span>
+                            <span><i class="fa-solid fa-circle-check"></i> {{ t.state_mp }}</span>
+                            <span><i class="fa-solid fa-circle-check"></i> {{ t.official_links }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="does-section">
+    <div class="does-head">
+        <span class="does-kicker"><i class="fa-solid fa-circle-info"></i> {{ site_settings.does_kicker|default:"HOW IT WORKS" }}</span>
+        <h2>{{ site_settings.does_heading|default:"What Policy Connect Actually Does" }}</h2>
+        <p>{{ site_settings.does_subheading|default:"Everything you need to discover schemes, verify eligibility, and apply on official .gov.in portals." }}</p>
+    </div>
+
+    <div class="does-showcase-layout">
+        <div class="does-grid-2x2">
+            <a href="#categories" class="does-card">
+                <div class="does-card-icon"><i class="fa-solid fa-hands-holding-circle"></i></div>
+                <h3>{{ t.does_card1_title }}</h3>
+                <div class="does-pills">
+                    <span>{{ t.pill_central_gov }}</span>
+                    <span>{{ t.state_mp }}</span>
+                    <span>{{ t.pill_agriculture }}</span>
+                    <span>{{ t.pill_education }}</span>
+                    <span>{{ t.pill_health }}</span>
+                </div>
+            </a>
+
+            <a href="#categories" class="does-card">
+                <div class="does-card-icon"><i class="fa-solid fa-folder-open"></i></div>
+                <h3>{{ t.does_card2_title }}</h3>
+                <div class="does-pills">
+                    <span>{{ t.pill_aadhaar }}</span>
+                    <span>{{ t.pill_samagra }}</span>
+                    <span>{{ t.pill_income_limit }}</span>
+                    <span>{{ t.pill_bank_passbook }}</span>
+                    <span>{{ t.pill_certificates }}</span>
+                </div>
+            </a>
+
+            <div class="does-card does-card-static">
+                <div class="does-card-icon"><i class="fa-solid fa-globe"></i></div>
+                <h3>{{ t.does_card3_title }}</h3>
+                <div class="does-pills">
+                    <span>pmkisan.gov.in</span>
+                    <span>scholarships.gov.in</span>
+                    <span>nha.gov.in</span>
+                    <span>mp.gov.in</span>
+                </div>
+            </div>
+
+            <button type="button" class="does-card" onclick="document.getElementById('alertModal').classList.add('open')">
+                <div class="does-card-icon"><i class="fa-solid fa-bell"></i></div>
+                <h3>{{ t.does_card4_title }}</h3>
+                <div class="does-pills">
+                    <span>{{ t.pill_ekyc }}</span>
+                    <span>{{ t.pill_new_launches }}</span>
+                    <span>{{ t.pill_dbt }}</span>
+                    <span>{{ t.pill_instant_alerts }}</span>
+                </div>
+            </button>
+        </div>
+
+        <div class="does-ghibli-wrap">
+            <img src="{% static 'images/ghibli-citizen.jpg' %}" alt="Citizen using Policy Connect portal" class="does-ghibli-img">
+        </div>
+    </div>
+</section>

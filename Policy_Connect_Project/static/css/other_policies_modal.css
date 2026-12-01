@@ -1,0 +1,134 @@
+/* Styles for Homepage Other Policies Modal & Year Badges */
+.pop-policy-year {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #475569;
+    margin: -2px 0 6px;
+}
+#otherPoliciesModal .modal-box {
+    position: relative;
+    max-width: 860px;
+    padding: 26px;
+    border-radius: 16px;
+}
+#otherPoliciesModal .close-btn {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    z-index: 20;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: #0F172A;
+    font-size: 20px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+#otherPoliciesModal .close-btn:hover {
+    background: #FEE2E2;
+    color: #DC2626;
+    border-color: #FCA5A5;
+}
+.op-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-right: 40px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #DCE4EE;
+}
+.op-modal-header h3 { color: #0B2C52; font-size: 1.2rem; margin-bottom: 3px; }
+.op-modal-header p { font-size: 0.85rem; color: #526277; }
+.op-filter-pills {
+    display: flex;
+    gap: 6px;
+    background: #F1F5F9;
+    padding: 4px;
+    border-radius: 10px;
+}
+.op-pill {
+    border: none;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #526277;
+    cursor: pointer;
+}
+.op-pill.active { background: #0B2C52; color: #FFFFFF; }
+.op-sections-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-height: 62vh;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+.op-section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: 10px;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 0.92rem;
+    margin-bottom: 10px;
+}
+.op-title-new { background: linear-gradient(135deg, #0B2C52, #2563EB); }
+.op-title-old { background: linear-gradient(135deg, #065F46, #10B981); }
+.op-badge-count {
+    background: rgba(255, 255, 255, 0.22);
+    font-size: 0.74rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+.op-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+}
+.op-card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #F8FAFC;
+    border: 1px solid #DCE4EE;
+    text-decoration: none;
+    color: #1E293B;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.op-card:hover {
+    transform: translateY(-2px);
+    border-color: #144D8C;
+    background: #FFFFFF;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+.op-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #144D8C;
+    font-size: 0.78rem;
+}
+.op-year-tag {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+.op-year-new { background: #DBEAFE; color: #1E40AF; }
+.op-year-old { background: #DCFCE7; color: #166534; }
+.op-card strong { font-size: 0.9rem; color: #0B2C52; line-height: 1.3; }
+.op-card small { font-size: 0.76rem; color: #526277; }

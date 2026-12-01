@@ -1,4 +1,4 @@
-{# Template: Base Layout — Shared GIGW topbar, navbar, language switcher, HelpAI widget, global search modal, and footer #}
+{# Template: Base Layout — Clean shell assembling header, page blocks, modals, HelpAI, and footer #}
 {% load static %}
 <!DOCTYPE html>
 <html lang="{{ current_lang|default:'en' }}">
@@ -11,41 +11,8 @@
     {% block extra_head %}{% endblock %}
 </head>
 <body>
-    <!-- GIGW Top Utility Bar -->
-    <div class="gov-topbar">
-        <div class="gov-topbar-inner">
-            <div class="gov-identity">
-                <span class="tricolor-flag" aria-hidden="true">
-                    <span class="flag-saffron"></span>
-                    <span class="flag-white"></span>
-                    <span class="flag-green"></span>
-                </span>
-                <span>{{ site_settings.topbar_text|default:"भारत सरकार | Government of India • Citizen Welfare Portal" }}</span>
-            </div>
-            <div class="gov-accessibility">
-                <a href="#main-content" class="skip-link">{{ t.skip_to_main }}</a>
-                <span class="divider">|</span>
-                <div class="font-controls" aria-label="Text Size Controls">
-                    <button type="button" onclick="setFontScale(0.9)" title="{{ t.decrease_text }}">A-</button>
-                    <button type="button" onclick="setFontScale(1)" title="{{ t.normal_text }}">A</button>
-                    <button type="button" onclick="setFontScale(1.12)" title="{{ t.increase_text }}">A+</button>
-                </div>
-                <span class="divider">|</span>
-                <button type="button" class="contrast-btn" onclick="toggleHighContrast()" title="{{ t.high_contrast }}">
-                    <i class="fa-solid fa-circle-half-stroke"></i> {{ t.high_contrast }}
-                </button>
-            </div>
-        </div>
-    </div>
+    {% include "partials/gov_topbar.html" %}
 
-    <!-- Tricolor Strip -->
-    <div class="tricolor-strip" aria-hidden="true">
-        <div class="strip-saffron"></div>
-        <div class="strip-white"></div>
-        <div class="strip-green"></div>
-    </div>
-
-    <!-- Official Government Header -->
     <header class="navbar">
         <div class="navbar-inner">
             <a class="brand" href="{% url 'index' %}">
@@ -73,69 +40,7 @@
                     <i class="fa-solid fa-magnifying-glass"></i>
                 </button>
                 {% block nav_extra %}{% endblock %}
-                <button type="button" class="nav-helpai-btn" onclick="toggleChatbot()" title="HelpAI — {{ t.helpai_subtitle }}">
-                    <span class="helpai-mascot" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <line x1="32" y1="6" x2="32" y2="14" stroke="#0066FF" stroke-width="4" stroke-linecap="round"/>
-                            <circle cx="32" cy="6" r="4" fill="#0066FF"/>
-                            <path d="M16 14H48C54.6 14 60 19.4 60 26V38C60 44.6 54.6 50 48 50H26L15 58V48.5C11.9 46.4 10 42.9 10 38V26C10 19.4 15.4 14 22 14" stroke="#0066FF" stroke-width="4.5" stroke-linejoin="round" fill="#FFFFFF"/>
-                            <rect x="17" y="21" width="30" height="21" rx="9" fill="#071D38"/>
-                            <path d="M23 30C24 27.5 27.5 27.5 28.5 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
-                            <path d="M35.5 30C36.5 27.5 40 27.5 41 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
-                            <path d="M29 35.5C30.5 37.5 33.5 37.5 35 35.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                        </svg>
-                    </span>
-                    <span class="helpai-wordmark">Help<span>AI</span></span>
-                </button>
-
-                <!-- Top-Right Language Switcher -->
-                <div class="lang-switcher-wrap">
-                    <button type="button" class="nav-lang-btn" id="langSwitcherBtn" onclick="toggleSchemeDropdown('langDropdownMenu', event)" title="{{ t.nav_select_language }}" aria-label="{{ t.nav_select_language }}">
-                        <i class="fa-solid fa-language"></i>
-                        <span class="lang-code-badge">{{ current_lang_meta.native }}</span>
-                        <i class="fa-solid fa-chevron-down lang-caret"></i>
-                    </button>
-                    <div class="dropdown-menu lang-dropdown-menu" id="langDropdownMenu">
-                        <div class="dropdown-header"><i class="fa-solid fa-globe"></i> {{ t.nav_select_language }}</div>
-                        {% for lang_item in supported_languages %}
-                        <button type="button" class="lang-option-btn {% if lang_item.code == current_lang %}active{% endif %}" onclick="setAppLanguage('{{ lang_item.code }}')">
-                            <span class="lang-opt-main">
-                                <strong>{{ lang_item.native }}</strong>
-                                <small>{{ lang_item.name }}</small>
-                            </span>
-                            {% if lang_item.code == current_lang %}
-                            <i class="fa-solid fa-check lang-check"></i>
-                            {% endif %}
-                        </button>
-                        {% endfor %}
-                    </div>
-                </div>
-
-                <!-- Top-Right Sign In / User Profile Button -->
-                {% if request.user.is_authenticated %}
-                {% if request.user.is_staff %}
-                <a href="{% url 'admin_dashboard' %}" class="nav-topright-auth"
-                   style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;text-decoration:none;font-weight:700;font-size:0.84rem;margin-left:4px;white-space:nowrap;"
-                   title="Open Admin Dashboard">
-                    <i class="fa-solid fa-shield-halved"></i> {{ t.admin_btn }}
-                </a>
-                {% endif %}
-                <a href="{% url 'user_dashboard' %}" class="nav-profile-btn nav-topright-auth"
-                   style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:#EFF6FF;border:1px solid #BFDBFE;color:#0B2C52;text-decoration:none;font-weight:700;font-size:0.85rem;margin-left:4px;white-space:nowrap;"
-                   title="User Profile &amp; Dashboard ({{ request.user.get_full_name|default:request.user.username }})">
-                    <span class="nav-profile-avatar"
-                          style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#F97316,#EA580C);color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:800;">
-                        {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
-                    </span>
-                    <span class="nav-profile-name" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ request.user.first_name|default:request.user.username }}</span>
-                </a>
-                {% else %}
-                <a href="{% url 'user_login' %}" class="nav-link nav-signin-link nav-topright-auth"
-                   style="background:#16A34A;color:#FFFFFF;border-radius:999px;padding:7px 16px;font-weight:700;font-size:0.86rem;text-decoration:none;margin-left:4px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;"
-                   title="{{ t.sign_in }}">
-                    <i class="fa-solid fa-right-to-bracket"></i> {{ t.sign_in }}
-                </a>
-                {% endif %}
+                {% include "partials/navbar_right_controls.html" %}
             </nav>
         </div>
     </header>
@@ -143,268 +48,20 @@
     {% block ticker %}{% endblock %}
     {% block hero %}{% endblock %}
 
-    <!-- Section: Main Page Content -->
     <main id="main-content" class="container">
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Official Government Style Footer -->
-    <footer class="gov-footer">
-        <div class="tricolor-strip" aria-hidden="true">
-            <div class="strip-saffron"></div>
-            <div class="strip-white"></div>
-            <div class="strip-green"></div>
-        </div>
-        <div class="footer-grid">
-            <div class="footer-col">
-                <div class="footer-brand">
-                    <div class="footer-emblem" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" width="42" height="42" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="32" cy="32" r="29" stroke="#FF9933" stroke-width="2.5" fill="#FFFFFF"/>
-                            <circle cx="32" cy="32" r="21" stroke="#0B2C52" stroke-width="1.5" stroke-dasharray="3 3"/>
-                            <path d="M32 13L35 21H43L36.5 26L39 34L32 29L25 34L27.5 26L21 21H29L32 13Z" fill="#0B2C52"/>
-                            <rect x="20" y="38" width="24" height="4" rx="2" fill="#138808"/>
-                            <rect x="17" y="44" width="30" height="4" rx="2" fill="#0B2C52"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <span class="footer-kicker">{{ site_settings.portal_kicker|default:"NATIONAL SCHEME PORTAL" }}</span>
-                        <h4>{{ site_settings.site_name|default:"Policy Connect" }}</h4>
-                        <span class="footer-sub">{{ t.footer_sub }}</span>
-                    </div>
-                </div>
-                <p class="footer-desc">
-                    {{ site_settings.footer_about|default:"A centralised citizen portal to discover verified Central and State Government welfare schemes, check eligibility, and navigate directly to official .gov.in portals." }}
-                </p>
-                <div class="footer-verified">
-                    <i class="fa-solid fa-shield-halved"></i> {{ t.footer_verified }}
-                </div>
-            </div>
+    {% include "partials/site_footer.html" %}
+    {% include "partials/search_modal.html" %}
+    {% include "partials/helpai_chatbot_popup.html" %}
 
-            <div class="footer-col">
-                <h5>{{ t.footer_quick_nav }}</h5>
-                <ul>
-                    <li><a href="{% url 'index' %}"><i class="fa-solid fa-angle-right"></i> {{ t.nav_home }}</a></li>
-                    <li><a href="{% url 'index' %}#categories"><i class="fa-solid fa-angle-right"></i> {{ t.footer_browse_sectors }}</a></li>
-                    <li><a href="{% url 'index' %}#about"><i class="fa-solid fa-angle-right"></i> {{ t.footer_about }}</a></li>
-                    <li><a href="javascript:void(0)" onclick="openGlobalSearch()"><i class="fa-solid fa-angle-right"></i> {{ t.footer_search_all }}</a></li>
-                    <li><a href="{% url 'user_dashboard' %}"><i class="fa-solid fa-angle-right"></i> {{ t.user_dashboard }}</a></li>
-                    <li><a href="{% url 'admin_dashboard' %}"><i class="fa-solid fa-angle-right"></i> {{ t.admin_dashboard }}</a></li>
-                    <li><a href="/admin/"><i class="fa-solid fa-angle-right"></i> {{ t.footer_admin }}</a></li>
-                </ul>
-            </div>
-
-            <div class="footer-col">
-                <h5>{{ t.footer_gov_portals }}</h5>
-                <ul>
-                    <li><a href="https://www.india.gov.in/" target="_blank" rel="noopener noreferrer">National Portal of India (india.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-                    <li><a href="https://www.myscheme.gov.in/" target="_blank" rel="noopener noreferrer">MyScheme Portal (myscheme.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-                    <li><a href="https://www.digilocker.gov.in/" target="_blank" rel="noopener noreferrer">DigiLocker (digilocker.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-                    <li><a href="https://web.umang.gov.in/" target="_blank" rel="noopener noreferrer">UMANG Portal (web.umang.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-                    <li><a href="https://mp.gov.in/" target="_blank" rel="noopener noreferrer">MP State Portal (mp.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-                </ul>
-            </div>
-
-            <div class="footer-col" id="contact">
-                <h5>{{ t.footer_credits }}</h5>
-                <p><strong>{{ site_settings.footer_credits_title|default:"Developed by: Rahul Charmkar & Team" }}</strong></p>
-                <p>{{ site_settings.footer_credits_details|default:"Sagar Institute of Science & Technology (SISTec), Bhopal | Dept. of CSE — Artificial Intelligence & Data Science | Coordinator: Prof. Ruchi Jain" }}</p>
-
-                <h5 style="margin-top:16px;"><i class="fa-solid fa-headset"></i> {{ t.contact_us }}</h5>
-                <ul class="footer-contact-list" style="list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:6px;font-size:0.86rem;">
-                    <li>
-                        <a href="mailto:policyconnect.support@gmail.com" style="color:#E2E8F0;text-decoration:none;">
-                            <i class="fa-solid fa-envelope" style="color:#FF9933;margin-right:6px;"></i> policyconnect.support@gmail.com
-                        </a>
-                    </li>
-                    <li>
-                        <a href="tel:+919876543210" style="color:#E2E8F0;text-decoration:none;">
-                            <i class="fa-solid fa-phone" style="color:#4ADE80;margin-right:6px;"></i> +91 98765 43210
-                        </a>
-                    </li>
-                    <li style="color:#CBD5E1;">
-                        <i class="fa-solid fa-location-dot" style="color:#60A5FA;margin-right:6px;"></i> Bhopal, Madhya Pradesh, India
-                    </li>
-                </ul>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <span>{{ site_settings.footer_copyright|default:"© 2026 Policy Connect — Citizen Welfare & Scheme Discovery Portal. All scheme applications redirect to their respective official government websites." }}</span>
-        </div>
-    </footer>
-
-    <!-- Global Scheme Search Modal -->
-    <div class="modal" id="globalSearchModal" onclick="if(event.target===this) closeModal('globalSearchModal')">
-        <div class="modal-box" style="max-width:720px;">
-            <button type="button" class="close-btn" onclick="closeModal('globalSearchModal')">&times;</button>
-            <h3 style="color:var(--primary); margin-bottom:6px;">
-                <i class="fa-solid fa-magnifying-glass"></i> {{ t.search_modal_title }}
-            </h3>
-            <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
-                {{ t.search_modal_desc }}
-            </p>
-            <div class="global-search-bar">
-                <input type="text" id="globalSearchInput" class="search-input" placeholder="{{ t.search_placeholder }}" oninput="runGlobalSearch()">
-                <select id="globalSearchCategory" class="global-cat-select" onchange="runGlobalSearch()">
-                    <option value="all">{{ t.all_sectors }}</option>
-                    {% for cat in nav_categories %}
-                    <option value="{{ cat.slug }}">{{ cat.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div id="globalSearchStatus" style="font-size:0.82rem; color:var(--text-muted); margin:10px 0;"></div>
-            <div id="globalSearchResults" class="global-search-results"></div>
-        </div>
-    </div>
-
-    <!-- HelpAI Scheme Assistant Popup -->
-    <div class="chatbot-panel" id="chatbotPanel" role="dialog" aria-label="HelpAI Scheme Assistant">
-        <div class="chatbot-header">
-            <div class="chatbot-title">
-                <span class="helpai-mascot-lg" aria-hidden="true">
-                    <svg viewBox="0 0 64 64" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <line x1="32" y1="6" x2="32" y2="14" stroke="#0066FF" stroke-width="4" stroke-linecap="round"/>
-                        <circle cx="32" cy="6" r="4" fill="#0066FF"/>
-                        <path d="M16 14H48C54.6 14 60 19.4 60 26V38C60 44.6 54.6 50 48 50H26L15 58V48.5C11.9 46.4 10 42.9 10 38V26C10 19.4 15.4 14 22 14" stroke="#0066FF" stroke-width="4.5" stroke-linejoin="round" fill="#FFFFFF"/>
-                        <rect x="17" y="21" width="30" height="21" rx="9" fill="#071D38"/>
-                        <path d="M23 30C24 27.5 27.5 27.5 28.5 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
-                        <path d="M35.5 30C36.5 27.5 40 27.5 41 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
-                        <path d="M29 35.5C30.5 37.5 33.5 37.5 35 35.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                    </svg>
-                </span>
-                <div>
-                    <div class="helpai-title-row">
-                        <strong>Help<span style="color:#60A5FA;">AI</span></strong>
-                        <span class="helpai-status-pill" id="helpaiStatusPill"><span class="status-dot"></span> Online</span>
-                    </div>
-                    <span>{{ t.helpai_subtitle }}</span>
-                </div>
-            </div>
-            <div class="chatbot-header-actions">
-                <button type="button" class="chatbot-icon-btn" id="chatbotHandsFreeBtn" onclick="toggleContinuousVoice()" title="Continuous Voice Conversation On/Off" aria-label="Toggle Continuous Voice Mode">
-                    <i class="fa-solid fa-headset"></i>
-                </button>
-                <button type="button" class="chatbot-voice-toggle active" id="chatbotVoiceToggle" onclick="toggleVoiceOutput()" title="Voice Output On/Off" aria-label="Toggle Voice Output">
-                    <i class="fa-solid fa-volume-high"></i>
-                </button>
-                <button type="button" class="chatbot-icon-btn" onclick="clearChatbotHistory()" title="Clear Chat" aria-label="Clear Chat">
-                    <i class="fa-solid fa-trash-can"></i>
-                </button>
-                <button type="button" class="chatbot-icon-btn" onclick="minimizeChatbot()" title="Minimize HelpAI" aria-label="Minimize HelpAI">
-                    <i class="fa-solid fa-minus"></i>
-                </button>
-                <button type="button" class="chatbot-close" onclick="toggleChatbot()" title="Close HelpAI" aria-label="Close HelpAI">&times;</button>
-            </div>
-        </div>
-
-        <!-- Adaptive Response Style & Language Preferences -->
-        <div class="chatbot-prefs-bar">
-            <label class="chatbot-pref-pill" title="Response Explanation Style">
-                <i class="fa-solid fa-sliders"></i>
-                <select id="chatbotModeSelect" class="chatbot-pref-select" aria-label="Response Style">
-                    <option value="auto" selected>Auto Mode</option>
-                    <option value="simple">Simple Mode</option>
-                    <option value="detailed">Detailed Mode</option>
-                    <option value="technical">Technical Mode</option>
-                </select>
-                <i class="fa-solid fa-chevron-down pref-caret" aria-hidden="true"></i>
-            </label>
-            <label class="chatbot-pref-pill" title="Preferred Chat Language">
-                <i class="fa-solid fa-language"></i>
-                <select id="chatbotLangSelect" class="chatbot-pref-select" aria-label="Chat Language">
-                    <option value="auto" selected>Lang: Auto</option>
-                    <option value="en">English</option>
-                    <option value="hi">हिन्दी (Hindi)</option>
-                    <option value="hinglish">Hinglish</option>
-                    <option value="bundeli">Bundeli</option>
-                    <option value="mr">मराठी (Marathi)</option>
-                    <option value="gu">ગુજરાતી (Gujarati)</option>
-                    <option value="ta">தமிழ் (Tamil)</option>
-                    <option value="te">తెలుగు (Telugu)</option>
-                    <option value="bn">বাংলা (Bengali)</option>
-                    <option value="kn">ಕನ್ನಡ (Kannada)</option>
-                    <option value="ml">മലയാളം (Malayalam)</option>
-                    <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
-                </select>
-                <i class="fa-solid fa-chevron-down pref-caret" aria-hidden="true"></i>
-            </label>
-        </div>
-
-        <div class="chatbot-quick-chips">
-            <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_pmkisan_q|escapejs }}')">{{ t.helpai_chip_pmkisan }}</button>
-            <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_ladli_q|escapejs }}')">{{ t.helpai_chip_ladli }}</button>
-            <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_ayushman_q|escapejs }}')">{{ t.helpai_chip_ayushman }}</button>
-            <button type="button" onclick="askChatbotQuick('{{ t.helpai_chip_scholarship_q|escapejs }}')">{{ t.helpai_chip_scholarship }}</button>
-            <button type="button" onclick="askChatbotQuick('Show me government schemes and benefits for Farmers')">Farmer Benefits</button>
-            <button type="button" onclick="askChatbotQuick('Show me government business loans like MUDRA and PM SVANidhi')">Business Loans</button>
-        </div>
-
-        <div class="chatbot-messages" id="chatbotMessages" aria-live="polite">
-            <div class="chat-msg bot">
-                <div>{{ t.helpai_welcome }}</div>
-                <div class="chat-msg-controls">
-                    <button type="button" class="chat-speak-btn" onclick="speakMessageBtn(this)" title="Listen / Repeat">
-                        <i class="fa-solid fa-volume-high"></i> Listen
-                    </button>
-                    <button type="button" class="chat-speak-btn" onclick="pauseOrResumeSpeech(this)" title="Play / Pause Voice">
-                        <i class="fa-solid fa-pause"></i>
-                    </button>
-                    <button type="button" class="chat-speak-btn" onclick="stopSpeaking()" title="Stop Voice">
-                        <i class="fa-solid fa-stop"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="chatbot-voice-status" id="chatbotVoiceStatus" style="display:none;"></div>
-
-        <form class="chatbot-input-row" onsubmit="sendChatbotMessage(event)">
-            <button type="button" class="chatbot-mic-btn" id="chatbotMicBtn" onclick="toggleVoiceInput()" title="Speak your question (Push-to-Talk or Continuous)" aria-label="Speak your question">
-                <i class="fa-solid fa-microphone"></i>
-            </button>
-            <input type="text" id="chatbotInput" placeholder="{{ t.helpai_placeholder }}" autocomplete="off" aria-label="Type your question">
-            <button type="submit" class="btn btn-primary btn-sm" aria-label="Send message">
-                <i class="fa-solid fa-paper-plane"></i>
-            </button>
-        </form>
-    </div>
-
-    <!-- Section: Internationalization Data & Scripts -->
     {{ t|json_script:"pc-i18n-data" }}
-    <script src="{% static 'js/app.js' %}?v=20261130"></script>
-    <script>
-    // --- Section: Bookmark / Save Policy Toggle Script ---
-    /** Read a cookie value by name (used to attach Django's CSRF token on POST requests). */
-    function getCsrfCookie(name) {
-        const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-        return match ? decodeURIComponent(match[2]) : '';
-    }
-    /** Toggle bookmark state for `schemeId` via /api/toggle-save/ and update the button UI. */
-    async function toggleSavePolicy(schemeId, btn) {
-        try {
-            const res = await fetch(`/api/toggle-save/${schemeId}/`, {
-                method: 'POST',
-                headers: { 'X-CSRFToken': getCsrfCookie('csrftoken') }
-            });
-            const data = await res.json();
-            if (res.status === 401 && data.login_required) {
-                window.location.href = data.login_url || '/login/';
-                return;
-            }
-            if (data.ok && btn) {
-                if (data.saved) {
-                    btn.classList.add('saved-active');
-                    btn.innerHTML = `<i class="fa-solid fa-bookmark"></i> ${tStr('saved_policy', 'Saved')}`;
-                } else {
-                    btn.classList.remove('saved-active');
-                    btn.innerHTML = `<i class="fa-regular fa-bookmark"></i> ${tStr('save_policy', 'Save Policy')}`;
-                }
-            }
-        } catch (err) {
-            console.error('Bookmark toggle failed', err);
-        }
-    }
-    </script>
+    <script src="{% static 'js/i18n_and_accessibility.js' %}?v=20261201"></script>
+    <script src="{% static 'js/hero_and_carousels.js' %}?v=20261201"></script>
+    <script src="{% static 'js/scheme_explorer_and_search.js' %}?v=20261201"></script>
+    <script src="{% static 'js/helpai_chatbot.js' %}?v=20261201"></script>
+    <script src="{% static 'js/bookmark_policy.js' %}?v=20261201"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

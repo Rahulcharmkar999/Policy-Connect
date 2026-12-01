@@ -1,0 +1,100 @@
+{% comment %}Homepage Other Policies Modal (New Policy & Old Policy Sections){% endcomment %}
+<div class="modal" id="otherPoliciesModal" onclick="if(event.target===this) closeOtherPoliciesModal()">
+    <div class="modal-box">
+        <button type="button" class="close-btn" onclick="closeOtherPoliciesModal()" aria-label="Close">&times;</button>
+
+        <div class="op-modal-header">
+            <div>
+                <h3><i class="fa-solid fa-landmark"></i> {{ t.op_dir_title }}</h3>
+                <p>{{ t.op_dir_desc }}</p>
+            </div>
+            <div class="op-filter-pills" role="tablist">
+                <button type="button" class="op-pill active" onclick="filterOtherPolicies('all', this)">{{ t.op_all }}</button>
+                <button type="button" class="op-pill" onclick="filterOtherPolicies('new', this)">{{ t.op_new }}</button>
+                <button type="button" class="op-pill" onclick="filterOtherPolicies('old', this)">{{ t.op_old }}</button>
+            </div>
+        </div>
+
+        <div class="op-sections-wrap">
+            <!-- Section 1: New Policy -->
+            <div class="op-section" data-policy-section="new">
+                <div class="op-section-title op-title-new">
+                    <span><i class="fa-solid fa-bolt"></i> {{ t.op_new_sec }}</span>
+                    <span class="op-badge-count">{{ t.op_count_6 }}</span>
+                </div>
+                <div class="op-cards-grid">
+                    <a href="https://www.education.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-new">2020</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_nep }}</strong>
+                        <small>Ministry of Education • education.gov.in</small>
+                    </a>
+                    <a href="https://www.mohfw.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-new">2017</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_health }}</strong>
+                        <small>Ministry of Health &amp; Family Welfare • mohfw.gov.in</small>
+                    </a>
+                    <a href="https://yas.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-new">2014</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_youth }}</strong>
+                        <small>Ministry of Youth Affairs &amp; Sports • yas.gov.in</small>
+                    </a>
+                    <a href="https://jalshakti-dowr.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-new">2012</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_water }}</strong>
+                        <small>Ministry of Jal Shakti • jalshakti-dowr.gov.in</small>
+                    </a>
+                    <a href="https://dpiit.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-new">2022</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_logistics }}</strong>
+                        <small>Ministry of Commerce &amp; Industry • dpiit.gov.in</small>
+                    </a>
+                    <a href="https://mnre.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-new">2023</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_green_h2 }}</strong>
+                        <small>Ministry of New &amp; Renewable Energy • mnre.gov.in</small>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Section 2: Old Policy -->
+            <div class="op-section" data-policy-section="old">
+                <div class="op-section-title op-title-old">
+                    <span><i class="fa-solid fa-scroll"></i> {{ t.op_old_sec }}</span>
+                    <span class="op-badge-count">{{ t.op_count_6 }}</span>
+                </div>
+                <div class="op-cards-grid">
+                    <a href="https://moef.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-old">2006</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_env }}</strong>
+                        <small>Ministry of Environment, Forest &amp; CC • moef.gov.in</small>
+                    </a>
+                    <a href="https://wcd.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-old">2001</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_women }}</strong>
+                        <small>Ministry of Women &amp; Child Dev. • wcd.gov.in</small>
+                    </a>
+                    <a href="https://agriwelfare.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-old">2000</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_agri }}</strong>
+                        <small>Ministry of Agriculture • agriwelfare.gov.in</small>
+                    </a>
+                    <a href="https://www.mohfw.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-old">2000</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_pop }}</strong>
+                        <small>Ministry of Health &amp; Family Welfare • mohfw.gov.in</small>
+                    </a>
+                    <a href="https://wcd.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-old">1993</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_nutrition }}</strong>
+                        <small>Ministry of Women &amp; Child Dev. • wcd.gov.in</small>
+                    </a>
+                    <a href="https://moef.gov.in/" target="_blank" rel="noopener noreferrer" class="op-card">
+                        <div class="op-card-top"><span class="op-year-tag op-year-old">1988</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <strong>{{ t.pol_forest }}</strong>
+                        <small>Ministry of Environment &amp; Forests • moef.gov.in</small>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,46 @@
+{% comment %}Admin Dashboard Sidebar Navigation{% endcomment %}
+<aside class="ad-sidebar" aria-label="Admin Sidebar">
+    <div class="ad-brand">
+        <div class="ad-brand-badge"><i class="fa-solid fa-shield-halved"></i></div>
+        <div>
+            <strong>PolicyConnect {{ t.admin_btn }}</strong>
+            <small>{{ t.ad_control_center }}</small>
+        </div>
+    </div>
+
+    <nav class="ad-nav">
+        <a href="?tab=overview" class="ad-nav-item {% if active_tab == 'overview' %}active{% endif %}">
+            <i class="fa-solid fa-gauge-high"></i> <span>{{ t.ad_overview }}</span>
+        </a>
+        <a href="?tab=policies" class="ad-nav-item {% if active_tab == 'policies' %}active{% endif %}">
+            <i class="fa-solid fa-file-contract"></i> <span>{{ t.ad_manage_policies }}</span>
+        </a>
+        <a href="?tab=notifications" class="ad-nav-item {% if active_tab == 'notifications' %}active{% endif %}">
+            <i class="fa-solid fa-bell"></i> <span>{{ t.ad_manage_notifs }}</span>
+        </a>
+        <a href="?tab=users" class="ad-nav-item {% if active_tab == 'users' %}active{% endif %}">
+            <i class="fa-solid fa-users-gear"></i> <span>{{ t.ad_manage_users }}</span>
+        </a>
+        <a href="?tab=analytics" class="ad-nav-item {% if active_tab == 'analytics' %}active{% endif %}">
+            <i class="fa-solid fa-chart-line"></i> <span>{{ t.ad_analytics }}</span>
+        </a>
+        <a href="?tab=helpai" class="ad-nav-item {% if active_tab == 'helpai' %}active{% endif %}">
+            <i class="fa-solid fa-robot"></i> <span>HelpAI &amp; RAG</span>
+        </a>
+
+        <div class="ad-nav-divider"></div>
+
+        <a href="?tab=profile" class="ad-nav-item {% if active_tab == 'profile' %}active{% endif %}">
+            <i class="fa-solid fa-user-tie"></i> <span>{{ t.ad_profile }}</span>
+        </a>
+        <a href="/admin/" target="_blank" class="ad-nav-item">
+            <i class="fa-solid fa-database"></i> <span>{{ t.ad_django_db }}</span>
+        </a>
+        <a href="{% url 'user_dashboard' %}" class="ad-nav-item">
+            <i class="fa-solid fa-arrow-right-arrow-left"></i> <span>{{ t.ad_citizen_view }}</span>
+        </a>
+        <a href="{% url 'user_logout' %}" class="ad-nav-item ad-nav-logout">
+            <i class="fa-solid fa-right-from-bracket"></i> <span>{{ t.ad_logout }}</span>
+        </a>
+    </nav>
+</aside>

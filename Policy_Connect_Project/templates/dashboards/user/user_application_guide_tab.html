@@ -1,0 +1,62 @@
+{% comment %}User Dashboard Tab: Citizen Application Guide & Documents Checklist{% endcomment %}
+<div class="ud-subpage-bar">
+    <a href="?tab=overview" class="btn btn-sm btn-outline">&larr; {{ t.ud_back_overview }}</a>
+</div>
+<div class="dash-card">
+    <div class="dash-card-header">
+        <h3><i class="fa-solid fa-file-lines"></i> {{ t.ud_guide_heading }}</h3>
+        <span class="dash-chip dash-chip-green">Verified Citizen Workflow</span>
+    </div>
+
+    <div class="guide-steps-grid">
+        <div class="guide-step-card">
+            <span class="step-num">01</span>
+            <h4><i class="fa-solid fa-magnifying-glass"></i> Discover &amp; Check Eligibility</h4>
+            <p>Use PolicyConnect's Eligibility Checker or your Profile recommendations to confirm age, income ceiling, state residency, and citizen category.</p>
+        </div>
+        <div class="guide-step-card">
+            <span class="step-num">02</span>
+            <h4><i class="fa-solid fa-folder-open"></i> Prepare &amp; Verify Documents</h4>
+            <p>Keep scanned PDF/JPG copies ready in DigiLocker: Aadhaar Card, Income Certificate, Caste/Domicile Certificate, Bank Passbook (NPCI seeded), and Samagra ID.</p>
+        </div>
+        <div class="guide-step-card">
+            <span class="step-num">03</span>
+            <h4><i class="fa-solid fa-globe"></i> Apply on Official .gov.in Portal</h4>
+            <p>Always click the verified <strong>Official Portal</strong> link from PolicyConnect (<code>myscheme.gov.in</code>, <code>pmkisan.gov.in</code>, <code>jansamarth.in</code>) and complete e-KYC via Aadhaar OTP.</p>
+        </div>
+        <div class="guide-step-card">
+            <span class="step-num">04</span>
+            <h4><i class="fa-solid fa-receipt"></i> Save Receipt &amp; Track DBT</h4>
+            <p>Download the acknowledgement slip with your Application ID. Track disbursement status on the official portal or PFMS (<code>pfms.nic.in</code>).</p>
+        </div>
+    </div>
+
+    <div class="guide-checklist-box">
+        <h4><i class="fa-solid fa-list-check"></i> Essential Documents Checklist</h4>
+        <div class="checklist-items">
+            <span><i class="fa-solid fa-circle-check"></i> Aadhaar Card (Mobile Linked for OTP e-KYC)</span>
+            <span><i class="fa-solid fa-circle-check"></i> Bank Account with Aadhaar / NPCI DBT Seeding</span>
+            <span><i class="fa-solid fa-circle-check"></i> Income &amp; Domicile Certificate (State Tehsil / e-District)</span>
+            <span><i class="fa-solid fa-circle-check"></i> Samagra ID (For Madhya Pradesh State Schemes)</span>
+            <span><i class="fa-solid fa-circle-check"></i> Passport-size Photograph &amp; Active Mobile Number</span>
+            <span><i class="fa-solid fa-circle-check"></i> Category / Education / Land Records (Scheme-specific)</span>
+        </div>
+    </div>
+
+    {% if saved_policies %}
+    <div class="guide-saved-steps">
+        <h4><i class="fa-solid fa-bookmark"></i> Application Steps for Your Saved Policies</h4>
+        {% for item in saved_policies %}
+        <div class="guide-scheme-row">
+            <div>
+                <strong>{{ item.scheme.title }}</strong>
+                <pre class="guide-pre">{{ item.scheme.apply_procedure }}</pre>
+            </div>
+            <a href="{{ item.scheme.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-green">
+                Open Official Portal <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>

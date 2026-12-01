@@ -1,0 +1,58 @@
+{% comment %}User Dashboard Tab: Overview (Recent Activity, Latest Updates, HelpAI){% endcomment %}
+<div class="ud-bottom-grid">
+    <div class="ud-panel-card">
+        <div class="ud-panel-head">
+            <h4><i class="fa-solid fa-bolt"></i> {{ t.ud_recent_activity }}</h4>
+            <a href="?tab=saved">{{ t.ud_view_all }} &rarr;</a>
+        </div>
+        <div class="ud-activity-list">
+            {% for sp in saved_policies|slice:":2" %}
+            <div class="ud-activity-item">
+                <span class="ud-act-icon ud-act-green"><i class="fa-solid fa-circle-check"></i></span>
+                <div>
+                    <strong>{{ sp.scheme.title|truncatechars:34 }} saved</strong>
+                    <small>{{ sp.saved_at|date:"d M Y, h:i A" }}</small>
+                </div>
+            </div>
+            {% endfor %}
+            {% for n in notifications|slice:":2" %}
+            <div class="ud-activity-item">
+                <span class="ud-act-icon ud-act-orange"><i class="fa-solid fa-bell"></i></span>
+                <div>
+                    <strong>{{ n.title|truncatechars:36 }}</strong>
+                    <small>{{ n.created_at|date:"d M Y" }}</small>
+                </div>
+            </div>
+            {% endfor %}
+            {% if not saved_policies and not notifications %}
+            <p class="dash-empty">No recent activity yet. Bookmark a scheme to see it here!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="ud-panel-card">
+        <div class="ud-panel-head">
+            <h4><i class="fa-solid fa-bullhorn"></i> {{ t.ud_latest_updates }}</h4>
+            <a href="?tab=notifications">{{ t.ud_view_all }} &rarr;</a>
+        </div>
+        {% if latest_update_scheme %}
+        <div class="ud-latest-update-box">
+            <div class="ud-update-badge"><i class="fa-solid fa-landmark"></i> {{ latest_update_scheme.level }}</div>
+            <h5>{{ latest_update_scheme.title }}</h5>
+            <p>{{ latest_update_scheme.update_note|default:latest_update_scheme.benefits|truncatechars:125 }}</p>
+            <a href="{% url 'scheme_detail' latest_update_scheme.id %}" class="ud-card-btn ud-btn-blue">{{ t.ud_read_more }} &rarr;</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="ud-panel-card ud-help-card">
+        <div class="ud-help-icon">
+            <i class="fa-solid fa-robot"></i>
+        </div>
+        <h4>{{ t.ud_need_help }}</h4>
+        <p>{{ t.ud_need_help_desc }}</p>
+        <button type="button" class="ud-card-btn ud-btn-navy" onclick="toggleChatbot()">
+            {{ t.ud_chat_helpai }} <i class="fa-solid fa-comment-dots"></i>
+        </button>
+    </div>
+</div>

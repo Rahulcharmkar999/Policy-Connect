@@ -1,0 +1,23 @@
+{% comment %}Global Scheme Search Modal{% endcomment %}
+<div class="modal" id="globalSearchModal" onclick="if(event.target===this) closeModal('globalSearchModal')">
+    <div class="modal-box" style="max-width:720px;">
+        <button type="button" class="close-btn" onclick="closeModal('globalSearchModal')">&times;</button>
+        <h3 style="color:var(--primary); margin-bottom:6px;">
+            <i class="fa-solid fa-magnifying-glass"></i> {{ t.search_modal_title }}
+        </h3>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
+            {{ t.search_modal_desc }}
+        </p>
+        <div class="global-search-bar">
+            <input type="text" id="globalSearchInput" class="search-input" placeholder="{{ t.search_placeholder }}" oninput="runGlobalSearch()">
+            <select id="globalSearchCategory" class="global-cat-select" onchange="runGlobalSearch()">
+                <option value="all">{{ t.all_sectors }}</option>
+                {% for cat in nav_categories %}
+                <option value="{{ cat.slug }}">{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div id="globalSearchStatus" style="font-size:0.82rem; color:var(--text-muted); margin:10px 0;"></div>
+        <div id="globalSearchResults" class="global-search-results"></div>
+    </div>
+</div>

@@ -1,0 +1,64 @@
+{% comment %}Citizen User Dashboard Left Navy Sidebar{% endcomment %}
+<aside class="ud-sidebar" aria-label="User Dashboard Sidebar">
+    <div class="ud-sidebar-brand">
+        <div class="ud-sidebar-emblem">
+            <svg viewBox="0 0 64 64" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="32" cy="32" r="29" stroke="#FF9933" stroke-width="2.5" fill="#FFFFFF"/>
+                <path d="M32 13L35 21H43L36.5 26L39 34L32 29L25 34L27.5 26L21 21H29L32 13Z" fill="#0B2C52"/>
+                <rect x="20" y="38" width="24" height="4" rx="2" fill="#138808"/>
+                <rect x="17" y="44" width="30" height="4" rx="2" fill="#0B2C52"/>
+            </svg>
+        </div>
+        <div>
+            <div class="ud-brand-name"><span>Policy</span><span class="ud-brand-orange">Connect</span></div>
+            <div class="ud-brand-sub">Government Schemes<br>One Smart Platform</div>
+        </div>
+    </div>
+
+    <nav class="ud-sidebar-nav">
+        <a href="?tab=overview" class="ud-nav-item {% if active_tab == 'overview' %}active{% endif %}">
+            <i class="fa-solid fa-house"></i> <span>{{ t.ud_dashboard }}</span>
+        </a>
+        <a href="{% url 'index' %}#categories" class="ud-nav-item">
+            <i class="fa-solid fa-table-cells-large"></i> <span>{{ t.ud_all_schemes }}</span>
+        </a>
+        <a href="?tab=notifications" class="ud-nav-item {% if active_tab == 'notifications' %}active{% endif %}">
+            <i class="fa-solid fa-bullhorn"></i> <span>{{ t.ud_new_updates }}</span>
+            {% if unread_count %}<span class="ud-side-badge">{{ unread_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'index' %}#eligibility" class="ud-nav-item">
+            <i class="fa-solid fa-shield-check"></i> <span>{{ t.ud_elig_checker }}</span>
+        </a>
+        <button type="button" class="ud-nav-item ud-nav-btn" onclick="toggleChatbot()">
+            <i class="fa-solid fa-robot"></i> <span>{{ t.ud_ai_assistant }}</span>
+        </button>
+
+        <div class="ud-nav-divider"></div>
+
+        <a href="{% url 'index' %}#compare" class="ud-nav-item">
+            <i class="fa-solid fa-scale-balanced"></i> <span>{{ t.ud_compare_policies }}</span>
+        </a>
+        <a href="?tab=saved" class="ud-nav-item {% if active_tab == 'saved' %}active{% endif %}">
+            <i class="fa-solid fa-bookmark"></i> <span>{{ t.ud_saved_policies }}</span>
+            {% if saved_count %}<span class="ud-side-badge ud-side-badge-green">{{ saved_count }}</span>{% endif %}
+        </a>
+        <a href="?tab=guide" class="ud-nav-item {% if active_tab == 'guide' %}active{% endif %}">
+            <i class="fa-solid fa-book-open"></i> <span>{{ t.ud_app_guide }}</span>
+        </a>
+        <a href="?tab=profile" class="ud-nav-item {% if active_tab == 'profile' %}active{% endif %}">
+            <i class="fa-solid fa-user"></i> <span>{{ t.ud_my_profile }}</span>
+        </a>
+        <a href="{% url 'index' %}#about" class="ud-nav-item">
+            <i class="fa-solid fa-circle-info"></i> <span>{{ t.ud_about_us }}</span>
+        </a>
+        <a href="{% url 'user_logout' %}" class="ud-nav-item ud-nav-logout">
+            <i class="fa-solid fa-right-from-bracket"></i> <span>{{ t.sign_out }}</span>
+        </a>
+    </nav>
+
+    <div class="ud-sidebar-tricolor">
+        <div class="ud-tri-saffron"></div>
+        <div class="ud-tri-white"></div>
+        <div class="ud-tri-green"></div>
+    </div>
+</aside>
