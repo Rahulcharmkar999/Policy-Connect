@@ -1,0 +1,67 @@
+{# Template: Base Layout — Clean shell assembling header, page blocks, modals, HelpAI, and footer #}
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default:'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ t.site_title }}{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261130b">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% include "partials/gov_topbar.html" %}
+
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a class="brand" href="{% url 'index' %}">
+                <div class="emblem-box" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="38" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="32" cy="32" r="29" stroke="#0B2C52" stroke-width="2.5" fill="#F8FAFC"/>
+                        <circle cx="32" cy="32" r="21" stroke="#FF9933" stroke-width="1.5" stroke-dasharray="3 3"/>
+                        <path d="M32 13L35 21H43L36.5 26L39 34L32 29L25 34L27.5 26L21 21H29L32 13Z" fill="#0B2C52"/>
+                        <rect x="20" y="38" width="24" height="4" rx="2" fill="#138808"/>
+                        <rect x="17" y="44" width="30" height="4" rx="2" fill="#0B2C52"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-kicker">{{ site_settings.portal_kicker|default:"NATIONAL SCHEME DISCOVERY PORTAL" }}</div>
+                    <h1>{{ site_settings.site_name|default:"Policy Connect" }}</h1>
+                    <p>{{ site_settings.site_tagline|default:"One Nation, One Policy Platform • Central & State Schemes" }}</p>
+                </div>
+            </a>
+
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <a href="{% url 'index' %}" class="nav-link"><i class="fa-solid fa-house"></i> {{ t.nav_home }}</a>
+                <a href="{% url 'index' %}#categories" class="nav-link"><i class="fa-solid fa-layer-group"></i> {{ t.nav_sectors }}</a>
+                <a href="{% url 'index' %}#about" class="nav-link"><i class="fa-solid fa-circle-info"></i> {{ t.nav_about }}</a>
+                <button type="button" class="nav-search-icon-btn" onclick="openGlobalSearch()" title="{{ t.nav_search_title }}" aria-label="{{ t.nav_search_title }}">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+                {% block nav_extra %}{% endblock %}
+                {% include "partials/navbar_right_controls.html" %}
+            </nav>
+        </div>
+    </header>
+
+    {% block ticker %}{% endblock %}
+    {% block hero %}{% endblock %}
+
+    <main id="main-content" class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include "partials/site_footer.html" %}
+    {% include "partials/search_modal.html" %}
+    {% include "partials/helpai_chatbot_popup.html" %}
+
+    {{ t|json_script:"pc-i18n-data" }}
+    <script src="{% static 'js/i18n_and_accessibility.js' %}?v=20261201"></script>
+    <script src="{% static 'js/hero_and_carousels.js' %}?v=20261201"></script>
+    <script src="{% static 'js/scheme_explorer_and_search.js' %}?v=20261201"></script>
+    <script src="{% static 'js/helpai_chatbot.js' %}?v=20261201"></script>
+    <script src="{% static 'js/bookmark_policy.js' %}?v=20261201"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,58 @@
+{% comment %}User Dashboard Tab: My Saved Policies & Personal Notes{% endcomment %}
+<div class="ud-subpage-bar">
+    <a href="?tab=overview" class="btn btn-sm btn-outline">&larr; {{ t.ud_back_overview }}</a>
+</div>
+<div class="dash-card">
+    <div class="dash-card-header">
+        <h3><i class="fa-solid fa-bookmark"></i> {{ t.ud_saved_policies }} ({{ saved_count }})</h3>
+        <a href="{% url 'index' %}#categories" class="btn btn-sm btn-primary">{{ t.ud_discover_more }}</a>
+    </div>
+
+    {% if saved_policies %}
+    <div class="saved-grid">
+        {% for item in saved_policies %}
+        <div class="saved-policy-card">
+            <div class="saved-card-top">
+                <span class="badge-level">{{ item.scheme.level }}</span>
+                <span class="badge-cat">{{ item.scheme.category.name }}</span>
+            </div>
+            <h4><a href="{% url 'scheme_detail' item.scheme.id %}">{{ item.scheme.title }}</a></h4>
+            <p class="saved-ministry"><i class="fa-solid fa-building-columns"></i> {{ item.scheme.ministry }}</p>
+            <p class="saved-benefits">{{ item.scheme.benefits|truncatechars:140 }}</p>
+
+            <form method="post" class="saved-note-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_note">
+                <input type="hidden" name="saved_id" value="{{ item.id }}">
+                <input type="text" name="notes" value="{{ item.notes }}" placeholder="Add personal note (e.g. docs ready)...">
+                <button type="submit" class="btn btn-sm btn-outline" title="Save Note"><i class="fa-solid fa-check"></i></button>
+            </form>
+
+            <div class="saved-card-actions">
+                <a href="{% url 'scheme_detail' item.scheme.id %}" class="btn btn-sm btn-primary">
+                    <i class="fa-solid fa-eye"></i> Full Details
+                </a>
+                <a href="{{ item.scheme.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-green">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Official Apply
+                </a>
+                <form method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="remove_saved">
+                    <input type="hidden" name="saved_id" value="{{ item.id }}">
+                    <button type="submit" class="btn btn-sm btn-danger-outline" title="Remove Bookmark">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="dash-empty-box">
+        <i class="fa-regular fa-bookmark"></i>
+        <h4>No Saved Policies Yet</h4>
+        <p>Explore government schemes and click the <strong>Save Policy</strong> button on any scheme to keep it here.</p>
+        <a href="{% url 'index' %}#categories" class="btn btn-primary">Explore All Schemes</a>
+    </div>
+    {% endif %}
+</div>

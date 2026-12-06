@@ -1,0 +1,178 @@
+{% comment %}Admin Dashboard Tab: Manage Policies (Add / Edit / Publish / Delete Schemes){% endcomment %}
+<div class="ad-split-2">
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3>
+                <i class="fa-solid {% if edit_scheme %}fa-pen-to-square{% else %}fa-circle-plus{% endif %}"></i>
+                {% if edit_scheme %}Update Scheme Details{% else %}Add New Scheme{% endif %}
+            </h3>
+            {% if edit_scheme %}<a href="?tab=policies" class="btn btn-sm btn-outline">Cancel Edit</a>{% endif %}
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="dash-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_scheme">
+            {% if edit_scheme %}<input type="hidden" name="scheme_id" value="{{ edit_scheme.id }}">{% endif %}
+
+            <div class="form-group">
+                <label>Scheme Title *</label>
+                <input type="text" name="title" required value="{{ edit_scheme.title|default:'' }}" placeholder="Enter official scheme name">
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Category *</label>
+                    <select name="category" required>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if edit_scheme and edit_scheme.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Ministry / Department *</label>
+                    <input type="text" name="ministry" required value="{{ edit_scheme.ministry|default:'' }}" placeholder="Ministry of ...">
+                </div>
+            </div>
+
+            <div class="form-grid-3">
+                <div class="form-group">
+                    <label>Level</label>
+                    <select name="level">
+                        {% for val, label in level_choices %}
+                        <option value="{{ val }}" {% if edit_scheme and edit_scheme.level == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Target Group</label>
+                    <select name="target_group">
+                        {% for val, label in group_choices %}
+                        <option value="{{ val }}" {% if edit_scheme and edit_scheme.target_group == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Max Income (INR)</label>
+                    <input type="number" name="max_income" value="{{ edit_scheme.max_income|default:1000000 }}" min="0" step="10000">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Benefits *</label>
+                <textarea name="benefits" rows="2" required>{{ edit_scheme.benefits|default:'' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Eligibility *</label>
+                <textarea name="eligibility" rows="2" required>{{ edit_scheme.eligibility|default:'' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Required Documents *</label>
+                <textarea name="documents" rows="2" required>{{ edit_scheme.documents|default:'' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Application Procedure *</label>
+                <textarea name="apply_procedure" rows="2" required>{{ edit_scheme.apply_procedure|default:'' }}</textarea>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Official Portal URL</label>
+                    <input type="url" name="official_url" value="{{ edit_scheme.official_url|default:'https://www.myscheme.gov.in/' }}">
+                </div>
+                <div class="form-group">
+                    <label>Upload Scheme Document (PDF/Doc)</label>
+                    <input type="file" name="document_file" accept=".pdf,.doc,.docx,.jpg,.png">
+                    {% if edit_scheme and edit_scheme.document_file %}
+                    <small><a href="{{ edit_scheme.document_file.url }}" target="_blank">Current Document</a></small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Update Note (Optional)</label>
+                <input type="text" name="update_note" value="{{ edit_scheme.update_note|default:'' }}" placeholder="NEW UPDATE: ...">
+            </div>
+
+            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:12px;">
+                <label class="checkbox-inline" style="margin:0;">
+                    <input type="checkbox" name="is_published" {% if not edit_scheme or edit_scheme.is_published %}checked{% endif %}>
+                    Publish Scheme
+                </label>
+                <label class="checkbox-inline" style="margin:0;">
+                    <input type="checkbox" name="is_new_update" {% if edit_scheme and edit_scheme.is_new_update %}checked{% endif %}>
+                    Show in Live Updates Ticker
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-floppy-disk"></i> {% if edit_scheme %}Update Scheme Details{% else %}Add &amp; Publish Scheme{% endif %}
+            </button>
+        </form>
+    </div>
+
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3><i class="fa-solid fa-table-list"></i> {{ t.ad_all_schemes }} ({{ schemes|length }})</h3>
+            <form method="get" class="inline-search-form">
+                <input type="hidden" name="tab" value="policies">
+                <input type="text" name="q" value="{{ policy_q }}" placeholder="Search schemes...">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </form>
+        </div>
+        <div class="dash-table-wrap">
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>Scheme Title</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Doc</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in schemes %}
+                    <tr>
+                        <td>
+                            <strong>{{ s.title }}</strong>
+                            <div class="mini-meta">{{ s.level }} • {{ s.target_group }}</div>
+                        </td>
+                        <td>{{ s.category.name }}</td>
+                        <td>
+                            {% if s.is_published %}
+                            <span class="ad-pill-pub">Published</span>
+                            {% else %}
+                            <span class="ad-pill-unpub">Unpublished</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if s.document_file %}
+                            <a href="{{ s.document_file.url }}" target="_blank" title="View Document"><i class="fa-solid fa-file-pdf"></i></a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td class="table-actions">
+                            <a href="?tab=policies&edit_scheme={{ s.id }}" class="btn btn-sm btn-outline" title="Edit"><i class="fa-solid fa-pen"></i></a>
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_publish_scheme">
+                                <input type="hidden" name="scheme_id" value="{{ s.id }}">
+                                <button type="submit" class="btn btn-sm btn-outline" title="Publish / Unpublish">
+                                    {% if s.is_published %}<i class="fa-solid fa-eye-slash"></i>{% else %}<i class="fa-solid fa-eye"></i>{% endif %}
+                                </button>
+                            </form>
+                            <form method="post" style="display:inline;" onsubmit="return confirm('Delete this scheme permanently?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_scheme">
+                                <input type="hidden" name="scheme_id" value="{{ s.id }}">
+                                <button type="submit" class="btn btn-sm btn-danger-outline" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center">No schemes matched.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

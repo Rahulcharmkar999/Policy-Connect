@@ -1,0 +1,98 @@
+{% comment %}Homepage Hero Banner Slider & Quick Stats Strip{% endcomment %}
+{% load static %}
+<div class="hero-slider" id="heroSlider">
+    {% for sl in hero_slides %}
+    <div class="hero-slide {% if forloop.first %}active{% endif %} {{ sl.theme }}">
+        {% if forloop.counter == 1 %}
+        <div class="hero-bg-scheme" style="background-image: url('{% static 'images/banners/governance.svg' %}');" aria-hidden="true"></div>
+        <img src="{% static 'images/hero/modi-official.jpg' %}" alt="" class="hero-bg-modi" aria-hidden="true">
+        {% elif forloop.counter == 2 %}
+        <div class="hero-bg-scheme" style="background-image: url('{% static 'images/banners/agriculture.jpg' %}');" aria-hidden="true"></div>
+        <img src="{% static 'images/hero/modi-official-2.jpg' %}" alt="" class="hero-bg-modi" aria-hidden="true">
+        {% elif forloop.counter == 3 %}
+        <div class="hero-bg-scheme" style="background-image: url('{% static 'images/banners/health.svg' %}');" aria-hidden="true"></div>
+        <img src="{% static 'images/hero/modi-official.jpg' %}" alt="" class="hero-bg-modi" aria-hidden="true">
+        {% else %}
+        <div class="hero-bg-scheme" style="background-image: url('{% static 'images/banners/business.jpg' %}');" aria-hidden="true"></div>
+        <img src="{% static 'images/hero/modi-official-2.jpg' %}" alt="" class="hero-bg-modi" aria-hidden="true">
+        {% endif %}
+        <div class="hero-bg-overlay" aria-hidden="true"></div>
+        <div class="slide-inner">
+            <div class="slide-content">
+                <div class="slide-gov-strip">
+                    <span><i class="fa-solid fa-landmark"></i> {{ sl.kicker }}</span>
+                </div>
+                <h2>{{ sl.title }} {% if sl.highlight_text %}<span class="slide-highlight">{{ sl.highlight_text }}</span>{% endif %}</h2>
+                <p>{{ sl.description }}</p>
+                <div class="slide-features">
+                    <div class="slide-feat"><i class="fa-solid fa-magnifying-glass"></i><span>{{ t.smart_discovery }}</span></div>
+                    <div class="slide-feat"><i class="fa-solid fa-globe"></i><span>{{ t.official_portals }}</span></div>
+                    <div class="slide-feat"><i class="fa-solid fa-bell"></i><span>{{ t.live_policy_alerts }}</span></div>
+                </div>
+                <div class="slide-actions">
+                    <a href="{{ sl.primary_btn_url }}" {% if 'http' in sl.primary_btn_url %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-accent">
+                        {{ sl.primary_btn_text }} <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                    {% if sl.secondary_btn_text and sl.secondary_btn_url %}
+                    <a href="{{ sl.secondary_btn_url }}" {% if 'http' in sl.secondary_btn_url %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-outline">
+                        {{ sl.secondary_btn_text }}
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="slide-visual">
+                {% if forloop.first %}
+                <div class="slide-mockup">
+                    <div class="mockup-head"><i class="fa-solid fa-landmark"></i> {{ site_settings.site_name|default:"Policy Connect" }} Portal</div>
+                    <div class="mockup-row"><span>PM-KISAN</span><span class="mockup-tag">pmkisan.gov.in</span></div>
+                    <div class="mockup-row"><span>Ayushman Bharat</span><span class="mockup-tag">nha.gov.in</span></div>
+                    <div class="mockup-row"><span>Ladli Behna (MP)</span><span class="mockup-tag">mp.gov.in</span></div>
+                    <div class="mockup-row"><span>NSP Scholarship</span><span class="mockup-tag">scholarships.gov.in</span></div>
+                </div>
+                {% else %}
+                <div class="slide-badge-card">
+                    <i class="fa-solid fa-landmark"></i>
+                    <strong>{{ sl.badge_value|default:total_schemes }}</strong>
+                    <span>{{ sl.badge_label|default:"Verified Government Schemes" }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <button type="button" class="slider-arrow slider-prev" onclick="moveHeroSlide(-1)" aria-label="Previous slide">
+        <i class="fa-solid fa-chevron-left"></i>
+    </button>
+    <button type="button" class="slider-arrow slider-next" onclick="moveHeroSlide(1)" aria-label="Next slide">
+        <i class="fa-solid fa-chevron-right"></i>
+    </button>
+
+    <div class="slider-dots" id="heroSliderDots">
+        {% for sl in hero_slides %}
+        <button type="button" class="slider-dot {% if forloop.first %}active{% endif %}" onclick="goHeroSlide({{ forloop.counter0 }})" aria-label="Slide {{ forloop.counter }}"></button>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- UMANG-style Quick Stats Strip right under slider -->
+<div class="slider-stats-bar">
+    <div class="slider-stats-inner">
+        <div class="s-stat">
+            <i class="fa-solid fa-building-columns"></i>
+            <div><strong>{{ total_schemes }}+</strong><span>{{ t.indexed_schemes }}</span></div>
+        </div>
+        <div class="s-stat">
+            <i class="fa-solid fa-layer-group"></i>
+            <div><strong>9</strong><span>{{ t.ministry_sectors }}</span></div>
+        </div>
+        <div class="s-stat">
+            <i class="fa-solid fa-bell"></i>
+            <div><strong>{{ latest_updates|length }}</strong><span>{{ t.live_updates }}</span></div>
+        </div>
+        <div class="s-stat">
+            <i class="fa-solid fa-globe"></i>
+            <div><strong>100%</strong><span>{{ t.official_portals }}</span></div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,39 @@
+{# Template: Homepage — Clean assembly of individual homepage sections #}
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ t.site_title }}{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="{% static 'css/other_policies_modal.css' %}?v=20261201">
+{% endblock %}
+
+{% block nav_extra %}
+<button type="button" class="btn btn-accent btn-sm" onclick="document.getElementById('alertModal').classList.add('open')">
+    <i class="fa-solid fa-bell"></i> {{ t.nav_alerts }} ({{ latest_updates|length }})
+</button>
+{% endblock %}
+
+{% block ticker %}
+{% include "home/latest_updates_ticker.html" %}
+{% endblock %}
+
+{% block hero %}
+<section class="hero-slider-section" aria-label="Featured Policy Connect Highlights">
+    {% include "home/hero_banner_slider.html" %}
+    {% include "home/top_policies_carousel.html" %}
+    {% include "home/popular_schemes_carousel.html" %}
+</section>
+{% endblock %}
+
+{% block content %}
+{% include "home/sector_categories_grid.html" %}
+{% include "home/about_and_features.html" %}
+{% include "home/policy_alerts_modal.html" %}
+{% include "home/other_policies_modal.html" %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/home_carousels_and_modal.js' %}?v=20261201"></script>
+{% endblock %}

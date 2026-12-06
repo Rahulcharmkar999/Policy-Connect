@@ -1,0 +1,62 @@
+{% comment %}Navbar Right Controls: HelpAI Button, Language Switcher, and Auth/Profile Button{% endcomment %}
+<button type="button" class="nav-helpai-btn" onclick="toggleChatbot()" title="HelpAI — {{ t.helpai_subtitle }}">
+    <span class="helpai-mascot" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="32" y1="6" x2="32" y2="14" stroke="#0066FF" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="32" cy="6" r="4" fill="#0066FF"/>
+            <path d="M16 14H48C54.6 14 60 19.4 60 26V38C60 44.6 54.6 50 48 50H26L15 58V48.5C11.9 46.4 10 42.9 10 38V26C10 19.4 15.4 14 22 14" stroke="#0066FF" stroke-width="4.5" stroke-linejoin="round" fill="#FFFFFF"/>
+            <rect x="17" y="21" width="30" height="21" rx="9" fill="#071D38"/>
+            <path d="M23 30C24 27.5 27.5 27.5 28.5 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M35.5 30C36.5 27.5 40 27.5 41 30" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M29 35.5C30.5 37.5 33.5 37.5 35 35.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+    </span>
+    <span class="helpai-wordmark">Help<span>AI</span></span>
+</button>
+
+<div class="lang-switcher-wrap">
+    <button type="button" class="nav-lang-btn" id="langSwitcherBtn" onclick="toggleSchemeDropdown('langDropdownMenu', event)" title="{{ t.nav_select_language }}" aria-label="{{ t.nav_select_language }}">
+        <i class="fa-solid fa-language"></i>
+        <span class="lang-code-badge">{{ current_lang_meta.native }}</span>
+        <i class="fa-solid fa-chevron-down lang-caret"></i>
+    </button>
+    <div class="dropdown-menu lang-dropdown-menu" id="langDropdownMenu">
+        <div class="dropdown-header"><i class="fa-solid fa-globe"></i> {{ t.nav_select_language }}</div>
+        {% for lang_item in supported_languages %}
+        <button type="button" class="lang-option-btn {% if lang_item.code == current_lang %}active{% endif %}" onclick="setAppLanguage('{{ lang_item.code }}')">
+            <span class="lang-opt-main">
+                <strong>{{ lang_item.native }}</strong>
+                <small>{{ lang_item.name }}</small>
+            </span>
+            {% if lang_item.code == current_lang %}
+            <i class="fa-solid fa-check lang-check"></i>
+            {% endif %}
+        </button>
+        {% endfor %}
+    </div>
+</div>
+
+{% if request.user.is_authenticated %}
+{% if request.user.is_staff %}
+<a href="{% url 'admin_dashboard' %}" class="nav-topright-auth"
+   style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;text-decoration:none;font-weight:700;font-size:0.84rem;margin-left:4px;white-space:nowrap;"
+   title="Open Admin Dashboard">
+    <i class="fa-solid fa-shield-halved"></i> {{ t.admin_btn }}
+</a>
+{% endif %}
+<a href="{% url 'user_dashboard' %}" class="nav-profile-btn nav-topright-auth"
+   style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:#EFF6FF;border:1px solid #BFDBFE;color:#0B2C52;text-decoration:none;font-weight:700;font-size:0.85rem;margin-left:4px;white-space:nowrap;"
+   title="User Profile &amp; Dashboard ({{ request.user.get_full_name|default:request.user.username }})">
+    <span class="nav-profile-avatar"
+          style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#F97316,#EA580C);color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:800;">
+        {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+    </span>
+    <span class="nav-profile-name" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ request.user.first_name|default:request.user.username }}</span>
+</a>
+{% else %}
+<a href="{% url 'user_login' %}" class="nav-link nav-signin-link nav-topright-auth"
+   style="background:#16A34A;color:#FFFFFF;border-radius:999px;padding:7px 16px;font-weight:700;font-size:0.86rem;text-decoration:none;margin-left:4px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;"
+   title="{{ t.sign_in }}">
+    <i class="fa-solid fa-right-to-bracket"></i> {{ t.sign_in }}
+</a>
+{% endif %}

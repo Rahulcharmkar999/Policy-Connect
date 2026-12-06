@@ -1,0 +1,52 @@
+{% comment %}Homepage Live Policy Alerts & Email Subscription Modal{% endcomment %}
+<div class="modal" id="alertModal" onclick="if(event.target===this) closeModal('alertModal')">
+    <div class="modal-box" style="max-width:640px;">
+        <button type="button" class="close-btn" onclick="closeModal('alertModal')">&times;</button>
+        <h3 style="color:var(--primary); margin-bottom:4px;">
+            <i class="fa-solid fa-bell" style="color:var(--accent);"></i> {{ t.live_policy_alerts_title }} ({{ latest_updates|length }})
+        </h3>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
+            {{ t.live_policy_alerts_desc }}
+        </p>
+
+        <div class="alerts-list">
+            {% for u in latest_updates %}
+            <div class="alert-item">
+                <div class="alert-item-main">
+                    <div class="badge-row" style="margin-bottom:4px;">
+                        <span class="badge {% if u.level == 'Central' %}badge-central{% else %}badge-state{% endif %}">{{ u.get_level_display }}</span>
+                        <span class="badge badge-update">{{ t.new_update }}</span>
+                    </div>
+                    <h4>{{ u.title }}</h4>
+                    <p>{{ u.update_note }}</p>
+                </div>
+                <div class="card-actions">
+                    <a class="btn btn-outline btn-sm" href="{% url 'scheme_detail' u.id %}">{{ t.details }}</a>
+                    <a class="btn btn-primary btn-sm" href="{{ u.official_url }}" target="_blank" rel="noopener noreferrer">
+                        {{ t.official }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="empty-state">{{ t.no_active_alerts }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="alert-subscribe-box">
+            <h4 style="color:var(--primary); font-size:0.95rem; margin-bottom:8px;">
+                <i class="fa-solid fa-envelope-circle-check"></i> {{ t.get_future_alerts }}
+            </h4>
+            <form onsubmit="submitSubscription(event)" class="alert-sub-form">
+                <input type="email" id="subEmail" required placeholder="{{ t.enter_email }}" class="search-input">
+                <select id="subCategory" class="global-cat-select">
+                    <option value="All">{{ t.all_categories }}</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.name }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" id="subBtn" class="btn btn-accent btn-sm">{{ t.subscribe }}</button>
+            </form>
+            <p id="subStatus" style="margin-top:8px; font-size:0.85rem; font-weight:600;"></p>
+        </div>
+    </div>
+</div>

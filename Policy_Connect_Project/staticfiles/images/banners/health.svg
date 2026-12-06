@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1600" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0FDFA"/>
+      <stop offset="55%" stop-color="#CCFBF1"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="520" fill="url(#bg)"/>
+  <circle cx="1290" cy="240" r="170" fill="#99F6E4" fill-opacity="0.4"/>
+  <!-- ECG Pulse Line -->
+  <path d="M740 290 H980 L1020 215 L1065 365 L1115 175 L1160 330 L1195 290 H1600" stroke="#0D9488" stroke-opacity="0.35" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Medical Cross & Wellness Card -->
+  <g transform="translate(1155,120)" opacity="0.82">
+    <rect x="0" y="0" width="230" height="230" rx="48" fill="#FFFFFF" stroke="#0F766E" stroke-width="4"/>
+    <rect x="92" y="45" width="46" height="140" rx="10" fill="#0D9488"/>
+    <rect x="45" y="92" width="140" height="46" rx="10" fill="#0D9488"/>
+  </g>
+</svg>

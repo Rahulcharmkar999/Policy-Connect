@@ -1,0 +1,32 @@
+{% comment %}GIGW Top Utility Bar & Tricolor Strip{% endcomment %}
+<div class="gov-topbar">
+    <div class="gov-topbar-inner">
+        <div class="gov-identity">
+            <span class="tricolor-flag" aria-hidden="true">
+                <span class="flag-saffron"></span>
+                <span class="flag-white"></span>
+                <span class="flag-green"></span>
+            </span>
+            <span>{{ site_settings.topbar_text|default:"भारत सरकार | Government of India • Citizen Welfare Portal" }}</span>
+        </div>
+        <div class="gov-accessibility">
+            <a href="#main-content" class="skip-link">{{ t.skip_to_main }}</a>
+            <span class="divider">|</span>
+            <div class="font-controls" aria-label="Text Size Controls">
+                <button type="button" onclick="setFontScale(0.9)" title="{{ t.decrease_text }}">A-</button>
+                <button type="button" onclick="setFontScale(1)" title="{{ t.normal_text }}">A</button>
+                <button type="button" onclick="setFontScale(1.12)" title="{{ t.increase_text }}">A+</button>
+            </div>
+            <span class="divider">|</span>
+            <button type="button" class="contrast-btn" onclick="toggleHighContrast()" title="{{ t.high_contrast }}">
+                <i class="fa-solid fa-circle-half-stroke"></i> {{ t.high_contrast }}
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="tricolor-strip" aria-hidden="true">
+    <div class="strip-saffron"></div>
+    <div class="strip-white"></div>
+    <div class="strip-green"></div>
+</div>

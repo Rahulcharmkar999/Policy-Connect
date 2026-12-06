@@ -1,0 +1,98 @@
+{% comment %}Homepage Popular Schemes Carousel{% endcomment %}
+{% load static %}
+<section class="popular-schemes-section">
+    <div class="popular-schemes-inner">
+        <div class="popular-head">
+            <div>
+                <h2>{{ t.popular_schemes }}</h2>
+                <p>{{ t.popular_schemes_desc }}</p>
+            </div>
+            <a href="#categories" class="btn btn-outline btn-sm">{{ t.browse_sectors_btn }} <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+
+        <div class="popular-carousel-wrap" onmouseenter="pausePopularSchemes(true)" onmouseleave="pausePopularSchemes(false)">
+            <button type="button" class="pop-nav-btn pop-prev" onclick="scrollPopular(-1)" aria-label="Previous popular schemes">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+
+            <div class="popular-track" id="popularCarousel" onscroll="updatePopularDots()">
+                <a class="popular-card" href="https://pmkisan.gov.in/" target="_blank" rel="noopener noreferrer">
+                    <div class="pop-logo">
+                        <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                            <rect x="6" y="6" width="60" height="60" rx="16" fill="#15803D"/>
+                            <path d="M36 50V27" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+                            <path d="M36 33C36 25 46 21 50 23C50 31 43 36 36 33Z" fill="#86EFAC"/>
+                            <path d="M36 37C36 29 26 25 22 27C22 35 29 40 36 37Z" fill="#DCFCE7"/>
+                            <circle cx="53" cy="19" r="5" fill="#FCD34D"/>
+                        </svg>
+                    </div>
+                    <div class="pop-title">{{ t.pop_pmkisan }}</div>
+                    <span class="pop-portal">pmkisan.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                </a>
+
+                <a class="popular-card" href="https://beneficiary.nha.gov.in/" target="_blank" rel="noopener noreferrer">
+                    <div class="pop-logo">
+                        <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                            <circle cx="36" cy="36" r="30" fill="#FFF1F2" stroke="#E11D48" stroke-width="2.5"/>
+                            <path d="M36 51C36 51 19 40 19 29C19 23.5 23.5 19.5 28.5 19.5C31.8 19.5 34.6 21.3 36 23.5C37.4 21.3 40.2 19.5 43.5 19.5C48.5 19.5 53 23.5 53 29C53 40 36 51 36 51Z" fill="#E11D48"/>
+                            <path d="M33.5 27H38.5V31.5H43V36.5H38.5V41H33.5V36.5H29V31.5H33.5V27Z" fill="#FFFFFF"/>
+                        </svg>
+                    </div>
+                    <div class="pop-title">{{ t.pop_ayushman }}</div>
+                    <span class="pop-portal">nha.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                </a>
+
+                <a class="popular-card" href="https://cmladlibahna.mp.gov.in/" target="_blank" rel="noopener noreferrer">
+                    <div class="pop-logo">
+                        <img src="{% static 'images/logos/ladli.png' %}" alt="Ladli Behna Yojana Logo" class="pop-real-logo">
+                    </div>
+                    <div class="pop-title">{{ t.pop_ladli }}</div>
+                    <span class="pop-portal">cmladlibahna.mp.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                </a>
+
+                <a class="popular-card" href="https://scholarships.gov.in/" target="_blank" rel="noopener noreferrer">
+                    <div class="pop-logo">
+                        <svg viewBox="0 0 72 72" width="64" height="64" aria-hidden="true">
+                            <rect x="6" y="6" width="60" height="60" rx="16" fill="#0F766E"/>
+                            <path d="M36 20L56 30L36 40L16 30L36 20Z" fill="#FFFFFF"/>
+                            <path d="M24 35V45C24 48 29 51 36 51C43 51 48 48 48 45V35L36 41L24 35Z" fill="#99F6E4"/>
+                            <path d="M52 32V44" stroke="#FCD34D" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div class="pop-title">{{ t.pop_nsp }}</div>
+                    <span class="pop-portal">scholarships.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                </a>
+
+                <a class="popular-card" href="https://www.jansamarth.in/" target="_blank" rel="noopener noreferrer">
+                    <div class="pop-logo">
+                        <img src="{% static 'images/logos/mudra.svg' %}" alt="PM MUDRA Yojana Logo" class="pop-real-logo">
+                    </div>
+                    <div class="pop-title">{{ t.pop_mudra }}</div>
+                    <span class="pop-portal">jansamarth.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                </a>
+
+                <a class="popular-card" href="https://pmaymis.gov.in/" target="_blank" rel="noopener noreferrer">
+                    <div class="pop-logo">
+                        <img src="{% static 'images/logos/pmay.jpg' %}" alt="PM Awas Yojana Logo" class="pop-real-logo">
+                    </div>
+                    <div class="pop-title">{{ t.pop_pmay }}</div>
+                    <span class="pop-portal">pmaymis.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                </a>
+
+                <a class="popular-card" href="https://www.passportindia.gov.in/" target="_blank" rel="noopener noreferrer">
+                    <div class="pop-logo">
+                        <img src="{% static 'images/logos/passport.png' %}" alt="Passport Seva Logo" class="pop-real-logo">
+                    </div>
+                    <div class="pop-title">{{ t.pop_passport }}</div>
+                    <span class="pop-portal">passportindia.gov.in <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                </a>
+            </div>
+
+            <button type="button" class="pop-nav-btn pop-next" onclick="scrollPopular(1)" aria-label="Next popular schemes">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="popular-dots" id="popularDots" aria-label="Popular schemes pagination"></div>
+    </div>
+</section>

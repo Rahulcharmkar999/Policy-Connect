@@ -1,0 +1,84 @@
+{# Template: Staff Admin Dashboard — Clean shell assembling individual admin tabs #}
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard | Policy Connect{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/admin_dashboard.css' %}?v=20261201">
+{% endblock %}
+
+{% block content %}
+<div class="ad-shell">
+    {% include "dashboards/admin/admin_sidebar.html" %}
+
+    <div class="ad-main">
+        <div class="ad-topbar">
+            <div>
+                <h1>{{ t.ad_title }}</h1>
+                <p>{{ t.ad_signed_in_as }} <strong>{{ request.user.get_full_name|default:request.user.username }}</strong> • {{ t.ad_subtitle }}</p>
+            </div>
+            <div class="ad-topbar-actions">
+                <a href="?tab=policies" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> {{ t.ad_add_scheme }}</a>
+                <a href="?tab=notifications" class="btn btn-accent btn-sm"><i class="fa-solid fa-bullhorn"></i> {{ t.ad_publish_ann }}</a>
+                <a href="{% url 'index' %}" class="btn btn-outline btn-sm"><i class="fa-solid fa-globe"></i> {{ t.ad_view_site }}</a>
+            </div>
+        </div>
+
+        <div class="ad-kpi-grid">
+            <a href="?tab=users" class="ad-kpi-card ad-kpi-blue">
+                <div class="ad-kpi-icon"><i class="fa-solid fa-users"></i></div>
+                <div>
+                    <span class="ad-kpi-val">{{ kpi.total_users }}</span>
+                    <span class="ad-kpi-lbl">{{ t.ad_kpi_users }}</span>
+                </div>
+            </a>
+            <a href="?tab=policies" class="ad-kpi-card ad-kpi-green">
+                <div class="ad-kpi-icon"><i class="fa-solid fa-landmark"></i></div>
+                <div>
+                    <span class="ad-kpi-val">{{ kpi.total_schemes }}</span>
+                    <span class="ad-kpi-lbl">{{ t.ad_kpi_schemes }}</span>
+                </div>
+            </a>
+            <a href="?tab=notifications" class="ad-kpi-card ad-kpi-amber">
+                <div class="ad-kpi-icon"><i class="fa-solid fa-bell"></i></div>
+                <div>
+                    <span class="ad-kpi-val">{{ kpi.active_notifications }}</span>
+                    <span class="ad-kpi-lbl">{{ t.ad_kpi_notifs }}</span>
+                </div>
+            </a>
+            <a href="?tab=analytics" class="ad-kpi-card ad-kpi-purple">
+                <div class="ad-kpi-icon"><i class="fa-solid fa-bookmark"></i></div>
+                <div>
+                    <span class="ad-kpi-val">{{ kpi.total_saved }}</span>
+                    <span class="ad-kpi-lbl">{{ t.ad_kpi_saved }}</span>
+                </div>
+            </a>
+        </div>
+
+        {% if messages %}
+        <div class="dash-messages">
+            {% for msg in messages %}
+            <div class="dash-alert dash-alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if active_tab == 'overview' %}
+            {% include "dashboards/admin/admin_overview_tab.html" %}
+        {% elif active_tab == 'policies' %}
+            {% include "dashboards/admin/admin_manage_policies_tab.html" %}
+        {% elif active_tab == 'notifications' %}
+            {% include "dashboards/admin/admin_manage_notifications_tab.html" %}
+        {% elif active_tab == 'users' %}
+            {% include "dashboards/admin/admin_manage_users_tab.html" %}
+        {% elif active_tab == 'analytics' %}
+            {% include "dashboards/admin/admin_analytics_tab.html" %}
+        {% elif active_tab == 'helpai' %}
+            {% include "dashboards/admin/admin_helpai_rag_tab.html" %}
+        {% elif active_tab == 'profile' %}
+            {% include "dashboards/admin/admin_profile_tab.html" %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

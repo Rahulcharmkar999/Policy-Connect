@@ -1,0 +1,112 @@
+{# Template: Scheme Detail Page — Displays full benefits, eligibility, documents, apply steps & bookmark toggle #}
+{% extends 'base.html' %}
+
+{% block title %}{{ scheme.title }} — {{ site_settings.site_name|default:"Policy Connect" }}{% endblock %}
+
+{% block content %}
+    <!-- Section: Breadcrumb Navigation -->
+    <div class="breadcrumb">
+        <a href="{% url 'index' %}"><i class="fa-solid fa-house"></i> {{ t.nav_home }}</a>
+        <span>/</span>
+        <a href="{% url 'category_detail' scheme.category.slug %}">{{ scheme.category.name }}</a>
+        <span>/</span>
+        <span>{{ scheme.title }}</span>
+    </div>
+
+    <!-- Section: Scheme Detail Header & Action Buttons -->
+    <section class="explorer-panel">
+        <div class="detail-header-bar">
+            <div style="flex:1; min-width:260px;">
+                <div class="badge-row">
+                    <span class="badge {% if scheme.level == 'Central' %}badge-central{% else %}badge-state{% endif %}">{{ scheme.get_level_display }}</span>
+                    <span class="badge" style="background:#e0f2fe; color:#0369a1;">{{ scheme.category.name }}</span>
+                    <span class="badge badge-group">{{ scheme.get_target_group_display }}</span>
+                    <span class="badge badge-important"><i class="fa-solid fa-star"></i> {{ t.important_scheme }}</span>
+                    {% if scheme.is_new_update %}
+                    <span class="badge badge-update"><i class="fa-solid fa-bolt"></i> {{ t.latest_update }}</span>
+                    {% endif %}
+                </div>
+                <h1 class="explorer-heading" style="margin-bottom:6px;">{{ scheme.title }}</h1>
+                <p class="scheme-ministry" style="margin-bottom:0;"><i class="fa-solid fa-building-columns"></i> {{ scheme.ministry }}</p>
+            </div>
+
+            <div class="detail-top-actions">
+                <button type="button"
+                        class="btn btn-outline {% if scheme.id in saved_scheme_ids %}saved-active{% endif %}"
+                        onclick="toggleSavePolicy({{ scheme.id }}, this)">
+                    {% if scheme.id in saved_scheme_ids %}
+                    <i class="fa-solid fa-bookmark"></i> {{ t.saved_policy }}
+                    {% else %}
+                    <i class="fa-regular fa-bookmark"></i> {{ t.save_policy }}
+                    {% endif %}
+                </button>
+                <a href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-accent">
+                    <i class="fa-solid fa-globe"></i> {{ t.open_official_website }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+                <div class="dropdown-wrap">
+                    <button type="button" class="btn btn-primary" onclick="toggleSchemeDropdown('cardOtherSchemes', event)">
+                        {{ t.other_schemes }} <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="dropdown-menu" id="cardOtherSchemes">
+                        <div class="dropdown-header">{{ t.other_official_schemes }}</div>
+                        {% for other in other_schemes %}
+                        <div class="dropdown-item-row">
+                            <a href="{% url 'scheme_detail' other.id %}" class="dropdown-item-title">
+                                {% if other.is_new_update %}<span class="dot-live" title="{{ t.latest }}"></span>{% endif %}
+                                <span>{{ other.title }}</span>
+                            </a>
+                            <a href="{{ other.official_url }}" target="_blank" rel="noopener noreferrer" class="dropdown-ext-btn" title="{{ t.open_official_website }}">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if scheme.is_new_update and scheme.update_note %}
+        <div class="update-banner" style="margin-top:16px;">
+            <i class="fa-solid fa-bullhorn"></i> <strong>{{ scheme.update_note }}</strong>
+        </div>
+        {% else %}
+        <div class="important-banner" style="margin-top:16px;">
+            <i class="fa-solid fa-circle-check"></i> <strong>{{ t.verified_flagship }}</strong> {{ t.verified_flagship_desc }}
+        </div>
+        {% endif %}
+
+        <!-- Section: Scheme Benefits, Eligibility, Documents & Apply Steps -->
+        <div class="detail-block">
+            <h4><i class="fa-solid fa-gift"></i> {{ t.key_benefits }}</h4>
+            <p>{{ scheme.benefits }}</p>
+        </div>
+        <div class="detail-block">
+            <h4><i class="fa-solid fa-user-check"></i> {{ t.eligibility_criteria }}</h4>
+            <p><strong>{{ t.annual_income_ceiling }}</strong> ₹{{ scheme.max_income }}{{ t.per_year }}</p>
+            <p>{{ scheme.eligibility }}</p>
+        </div>
+        <div class="detail-block">
+            <h4><i class="fa-solid fa-file-lines"></i> {{ t.required_documents }}</h4>
+            <p>{{ scheme.documents }}</p>
+        </div>
+        <div class="detail-block">
+            <h4><i class="fa-solid fa-list-ol"></i> {{ t.apply_procedure }}</h4>
+            <p style="white-space:pre-line;">{{ scheme.apply_procedure }}</p>
+        </div>
+
+        <div class="detail-footer-bar">
+            <span style="font-size:0.85rem; color:#64748b;">
+                <i class="fa-solid fa-globe"></i> {{ t.official_portal_label }} <a href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600;">{{ scheme.official_url }}</a>
+                &bull; {{ t.updated_label }} {{ scheme.updated_at|date:"d M Y" }}
+            </span>
+            <div class="card-actions">
+                <a class="btn btn-outline btn-sm" href="{% url 'category_detail' scheme.category.slug %}">
+                    <i class="fa-solid fa-arrow-left"></i> {{ t.back_to }} {{ scheme.category.name }}
+                </a>
+                <a href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                    {{ t.apply_on_official }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+{% endblock %}

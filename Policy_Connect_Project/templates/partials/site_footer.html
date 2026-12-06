@@ -1,0 +1,84 @@
+{% comment %}Official Government Style Footer{% endcomment %}
+<footer class="gov-footer">
+    <div class="tricolor-strip" aria-hidden="true">
+        <div class="strip-saffron"></div>
+        <div class="strip-white"></div>
+        <div class="strip-green"></div>
+    </div>
+    <div class="footer-grid">
+        <div class="footer-col">
+            <div class="footer-brand">
+                <div class="footer-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="42" height="42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="32" cy="32" r="29" stroke="#FF9933" stroke-width="2.5" fill="#FFFFFF"/>
+                        <circle cx="32" cy="32" r="21" stroke="#0B2C52" stroke-width="1.5" stroke-dasharray="3 3"/>
+                        <path d="M32 13L35 21H43L36.5 26L39 34L32 29L25 34L27.5 26L21 21H29L32 13Z" fill="#0B2C52"/>
+                        <rect x="20" y="38" width="24" height="4" rx="2" fill="#138808"/>
+                        <rect x="17" y="44" width="30" height="4" rx="2" fill="#0B2C52"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="footer-kicker">{{ site_settings.portal_kicker|default:"NATIONAL SCHEME PORTAL" }}</span>
+                    <h4>{{ site_settings.site_name|default:"Policy Connect" }}</h4>
+                    <span class="footer-sub">{{ t.footer_sub }}</span>
+                </div>
+            </div>
+            <p class="footer-desc">
+                {{ site_settings.footer_about|default:"A centralised citizen portal to discover verified Central and State Government welfare schemes, check eligibility, and navigate directly to official .gov.in portals." }}
+            </p>
+            <div class="footer-verified">
+                <i class="fa-solid fa-shield-halved"></i> {{ t.footer_verified }}
+            </div>
+        </div>
+
+        <div class="footer-col">
+            <h5>{{ t.footer_quick_nav }}</h5>
+            <ul>
+                <li><a href="{% url 'index' %}"><i class="fa-solid fa-angle-right"></i> {{ t.nav_home }}</a></li>
+                <li><a href="{% url 'index' %}#categories"><i class="fa-solid fa-angle-right"></i> {{ t.footer_browse_sectors }}</a></li>
+                <li><a href="{% url 'index' %}#about"><i class="fa-solid fa-angle-right"></i> {{ t.footer_about }}</a></li>
+                <li><a href="javascript:void(0)" onclick="openGlobalSearch()"><i class="fa-solid fa-angle-right"></i> {{ t.footer_search_all }}</a></li>
+                <li><a href="{% url 'user_dashboard' %}"><i class="fa-solid fa-angle-right"></i> {{ t.user_dashboard }}</a></li>
+                <li><a href="{% url 'admin_dashboard' %}"><i class="fa-solid fa-angle-right"></i> {{ t.admin_dashboard }}</a></li>
+                <li><a href="/admin/"><i class="fa-solid fa-angle-right"></i> {{ t.footer_admin }}</a></li>
+            </ul>
+        </div>
+
+        <div class="footer-col">
+            <h5>{{ t.footer_gov_portals }}</h5>
+            <ul>
+                <li><a href="https://www.india.gov.in/" target="_blank" rel="noopener noreferrer">National Portal of India (india.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+                <li><a href="https://www.myscheme.gov.in/" target="_blank" rel="noopener noreferrer">MyScheme Portal (myscheme.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+                <li><a href="https://www.digilocker.gov.in/" target="_blank" rel="noopener noreferrer">DigiLocker (digilocker.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+                <li><a href="https://web.umang.gov.in/" target="_blank" rel="noopener noreferrer">UMANG Portal (web.umang.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+                <li><a href="https://mp.gov.in/" target="_blank" rel="noopener noreferrer">MP State Portal (mp.gov.in) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+            </ul>
+        </div>
+
+        <div class="footer-col" id="contact">
+            <h5>{{ t.footer_credits }}</h5>
+            <p><strong>{{ site_settings.footer_credits_title|default:"Developed by: Rahul Charmkar & Team" }}</strong></p>
+            <p>{{ site_settings.footer_credits_details|default:"Sagar Institute of Science & Technology (SISTec), Bhopal | Dept. of CSE — Artificial Intelligence & Data Science | Coordinator: Prof. Ruchi Jain" }}</p>
+
+            <h5 style="margin-top:16px;"><i class="fa-solid fa-headset"></i> {{ t.contact_us }}</h5>
+            <ul class="footer-contact-list" style="list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:6px;font-size:0.86rem;">
+                <li>
+                    <a href="mailto:policyconnect.support@gmail.com" style="color:#E2E8F0;text-decoration:none;">
+                        <i class="fa-solid fa-envelope" style="color:#FF9933;margin-right:6px;"></i> policyconnect.support@gmail.com
+                    </a>
+                </li>
+                <li>
+                    <a href="tel:+919876543210" style="color:#E2E8F0;text-decoration:none;">
+                        <i class="fa-solid fa-phone" style="color:#4ADE80;margin-right:6px;"></i> +91 98765 43210
+                    </a>
+                </li>
+                <li style="color:#CBD5E1;">
+                    <i class="fa-solid fa-location-dot" style="color:#60A5FA;margin-right:6px;"></i> Bhopal, Madhya Pradesh, India
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <span>{{ site_settings.footer_copyright|default:"© 2026 Policy Connect — Citizen Welfare & Scheme Discovery Portal. All scheme applications redirect to their respective official government websites." }}</span>
+    </div>
+</footer>

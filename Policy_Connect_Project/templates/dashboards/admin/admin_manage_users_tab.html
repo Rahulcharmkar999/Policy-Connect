@@ -1,0 +1,98 @@
+{% comment %}Admin Dashboard Tab: Manage Users & Roles{% endcomment %}
+{% if viewed_user %}
+<div class="ad-user-drawer">
+    <div class="ad-card-head" style="margin-bottom:10px; padding-bottom:8px;">
+        <h3><i class="fa-solid fa-id-card"></i> User Profile: {{ viewed_user.username }}</h3>
+        <a href="?tab=users" class="btn btn-sm btn-outline">Close Profile</a>
+    </div>
+    <div class="form-grid-3" style="font-size:0.88rem;">
+        <div><strong>Full Name:</strong> {{ viewed_user.get_full_name|default:"—" }}</div>
+        <div><strong>Email:</strong> {{ viewed_user.email|default:"—" }}</div>
+        <div><strong>Mobile:</strong> {% if viewed_user.profile %}{{ viewed_user.profile.phone|default:"—" }}{% else %}—{% endif %}</div>
+        <div><strong>Citizen Group:</strong> {% if viewed_user.profile %}{{ viewed_user.profile.citizen_group }}{% else %}All{% endif %}</div>
+        <div><strong>Location:</strong> {% if viewed_user.profile %}{{ viewed_user.profile.state }}{% if viewed_user.profile.district %}, {{ viewed_user.profile.district }}{% endif %}{% else %}—{% endif %}</div>
+        <div><strong>Annual Income:</strong> ₹{% if viewed_user.profile %}{{ viewed_user.profile.annual_income }}{% else %}—{% endif %}</div>
+    </div>
+    <div style="margin-top:10px; font-size:0.86rem;">
+        <strong>Saved Policies ({{ viewed_user.saved_policies.count }}):</strong>
+        {% for sp in viewed_user.saved_policies.all %}
+        <span class="badge-cat" style="margin-right:4px;">{{ sp.scheme.title }}</span>
+        {% empty %}
+        <span class="text-muted">None saved yet.</span>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="ad-card">
+    <div class="ad-card-head">
+        <h3><i class="fa-solid fa-users"></i> {{ t.ad_all_users }} ({{ users_list|length }})</h3>
+        <form method="get" class="inline-search-form">
+            <input type="hidden" name="tab" value="users">
+            <input type="text" name="uq" value="{{ user_q }}" placeholder="Search username, email, phone...">
+            <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+        </form>
+    </div>
+    <div class="dash-table-wrap">
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name &amp; Contact</th>
+                    <th>Category</th>
+                    <th>Saved</th>
+                    <th>Account Status</th>
+                    <th>Role Management</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users_list %}
+                <tr>
+                    <td><strong>{{ u.username }}</strong></td>
+                    <td>
+                        {{ u.get_full_name|default:"—" }}
+                        <div class="mini-meta">{{ u.email|default:"No email" }}{% if u.profile and u.profile.phone %} • {{ u.profile.phone }}{% endif %}</div>
+                    </td>
+                    <td>{% if u.profile %}{{ u.profile.citizen_group }}{% else %}All{% endif %}</td>
+                    <td>{{ u.saved_count }}</td>
+                    <td>
+                        {% if u.is_active %}<span class="pill-active">Active</span>{% else %}<span class="pill-inactive">Deactivated</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if u == request.user %}
+                        <span class="ad-pill-super">{% if u.is_superuser %}SuperAdmin{% else %}Admin{% endif %} (You)</span>
+                        {% else %}
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="set_user_role">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <select name="role" class="ad-role-select" onchange="this.form.submit()">
+                                <option value="citizen" {% if not u.is_staff %}selected{% endif %}>Citizen</option>
+                                <option value="admin" {% if u.is_staff and not u.is_superuser %}selected{% endif %}>Admin (Staff)</option>
+                                <option value="superadmin" {% if u.is_superuser %}selected{% endif %}>SuperAdmin</option>
+                            </select>
+                        </form>
+                        {% endif %}
+                    </td>
+                    <td class="table-actions">
+                        <a href="?tab=users&view_user={{ u.id }}" class="btn btn-sm btn-outline" title="View User Profile"><i class="fa-solid fa-id-badge"></i> Profile</a>
+                        {% if u != request.user %}
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="toggle_user_active">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <button type="submit" class="btn btn-sm {% if u.is_active %}btn-danger-outline{% else %}btn-green{% endif %}">
+                                {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center">No users found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

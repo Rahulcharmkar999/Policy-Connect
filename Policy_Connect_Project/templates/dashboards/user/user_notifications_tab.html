@@ -1,0 +1,61 @@
+{% comment %}User Dashboard Tab: Notification History{% endcomment %}
+<div class="ud-subpage-bar">
+    <a href="?tab=overview" class="btn btn-sm btn-outline">&larr; {{ t.ud_back_overview }}</a>
+</div>
+<div class="dash-card">
+    <div class="dash-card-header">
+        <h3><i class="fa-solid fa-bell"></i> {{ t.ud_notif_history }}</h3>
+        {% if unread_count > 0 %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="mark_all_read">
+            <button type="submit" class="btn btn-sm btn-outline">
+                <i class="fa-solid fa-check-double"></i> {{ t.ud_mark_all_read }}
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if notifications %}
+    <div class="notif-list">
+        {% for n in notifications %}
+        <div class="notif-item {% if n.id not in read_ids %}notif-unread{% endif %}">
+            <div class="notif-icon notif-type-{{ n.notif_type }}">
+                {% if n.notif_type == 'deadline' %}
+                <i class="fa-solid fa-clock"></i>
+                {% elif n.notif_type == 'scheme_update' %}
+                <i class="fa-solid fa-arrows-rotate"></i>
+                {% else %}
+                <i class="fa-solid fa-bullhorn"></i>
+                {% endif %}
+            </div>
+            <div class="notif-body">
+                <div class="notif-title-row">
+                    <strong>{{ n.title }}</strong>
+                    {% if n.id not in read_ids %}
+                    <span class="notif-new-pill">NEW</span>
+                    {% endif %}
+                    <span class="notif-date">{{ n.created_at|date:"d M Y, h:i A" }}</span>
+                </div>
+                <p>{{ n.message }}</p>
+                <div class="notif-actions">
+                    {% if n.scheme %}
+                    <a href="{% url 'scheme_detail' n.scheme.id %}" class="btn btn-sm btn-primary">View Scheme</a>
+                    {% endif %}
+                    {% if n.id not in read_ids %}
+                    <form method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="mark_single_read">
+                        <input type="hidden" name="notif_id" value="{{ n.id }}">
+                        <button type="submit" class="btn btn-sm btn-outline">Mark Read</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="dash-empty">No notifications available right now.</p>
+    {% endif %}
+</div>

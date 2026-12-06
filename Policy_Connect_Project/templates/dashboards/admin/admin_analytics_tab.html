@@ -1,0 +1,70 @@
+{% comment %}Admin Dashboard Tab: Analytics & Reports{% endcomment %}
+<div class="ad-grid-2">
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3><i class="fa-solid fa-chart-column"></i> {{ t.ad_monthly_growth }}</h3>
+            <span class="dash-chip">{{ kpi.total_users }} Total Users</span>
+        </div>
+        <div class="analytics-bars">
+            {% for m in analytics.monthly_growth %}
+            <div class="bar-row">
+                <div class="bar-label">
+                    <span>{{ m.label }}</span>
+                    <strong>{{ m.count }} users</strong>
+                </div>
+                <div class="bar-track">
+                    <div class="bar-fill" style="width: {{ m.pct }}%;"></div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="dash-empty">No user signups recorded yet.</p>
+            {% endfor %}
+        </div>
+
+        <h4 class="analytics-subhead">Popular Schemes by Category</h4>
+        <div class="analytics-bars">
+            {% for c in analytics.category_stats %}
+            <div class="bar-row">
+                <div class="bar-label">
+                    <span>{{ c.name }}</span>
+                    <strong>{{ c.count }} schemes</strong>
+                </div>
+                <div class="bar-track">
+                    <div class="bar-fill bar-fill-green" style="width: {{ c.pct }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3><i class="fa-solid fa-bookmark"></i> {{ t.ad_most_saved }}</h3>
+        </div>
+
+        <div class="ad-stat-trio">
+            <div class="ad-stat-box"><span>Total Notifications</span><strong>{{ analytics.notif_stats.total }}</strong></div>
+            <div class="ad-stat-box"><span>Active Alerts</span><strong>{{ analytics.notif_stats.active }}</strong></div>
+            <div class="ad-stat-box"><span>User Reads</span><strong>{{ analytics.notif_stats.reads }}</strong></div>
+        </div>
+
+        <div class="ad-stat-trio">
+            <div class="ad-stat-box"><span>Central Schemes</span><strong>{{ analytics.central_count }}</strong></div>
+            <div class="ad-stat-box"><span>State (MP) Schemes</span><strong>{{ analytics.state_count }}</strong></div>
+            <div class="ad-stat-box"><span>Subscribers</span><strong>{{ analytics.subscribers_count }}</strong></div>
+        </div>
+
+        <h4 class="analytics-subhead">Most Saved Policies Leaderboard</h4>
+        <div class="dash-mini-list">
+            {% for p in analytics.most_saved_policies %}
+            <div class="dash-mini-item">
+                <div>
+                    <strong class="mini-title">{{ p.title }}</strong>
+                    <div class="mini-meta">{{ p.category.name }} • {{ p.level }}</div>
+                </div>
+                <span class="tab-badge">{{ p.saves }} saves</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>

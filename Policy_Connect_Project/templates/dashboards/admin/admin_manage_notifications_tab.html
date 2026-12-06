@@ -1,0 +1,95 @@
+{% comment %}Admin Dashboard Tab: Manage Notifications & Announcements{% endcomment %}
+<div class="ad-split-2">
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3>
+                <i class="fa-solid {% if edit_notif %}fa-pen-to-square{% else %}fa-bullhorn{% endif %}"></i>
+                {% if edit_notif %}Edit Notification{% else %}Create &amp; Publish Notification{% endif %}
+            </h3>
+            {% if edit_notif %}<a href="?tab=notifications" class="btn btn-sm btn-outline">Cancel Edit</a>{% endif %}
+        </div>
+
+        <form method="post" class="dash-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_notification">
+            {% if edit_notif %}<input type="hidden" name="notif_id" value="{{ edit_notif.id }}">{% endif %}
+
+            <div class="form-group">
+                <label>Notification / Announcement Title *</label>
+                <input type="text" name="title" required value="{{ edit_notif.title|default:'' }}" placeholder="e.g. PM-KISAN e-KYC Deadline Extended">
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Type</label>
+                    <select name="notif_type">
+                        <option value="announcement" {% if edit_notif and edit_notif.notif_type == 'announcement' %}selected{% endif %}>Portal Announcement</option>
+                        <option value="scheme_update" {% if edit_notif and edit_notif.notif_type == 'scheme_update' %}selected{% endif %}>Scheme Update</option>
+                        <option value="deadline" {% if edit_notif and edit_notif.notif_type == 'deadline' %}selected{% endif %}>Deadline Alert</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Linked Scheme (Optional)</label>
+                    <select name="scheme_id">
+                        <option value="">-- General Announcement --</option>
+                        {% for s in schemes %}
+                        <option value="{{ s.id }}" {% if edit_notif and edit_notif.scheme_id == s.id %}selected{% endif %}>{{ s.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Message *</label>
+                <textarea name="message" rows="4" required placeholder="Write update or announcement details for users...">{{ edit_notif.message|default:'' }}</textarea>
+            </div>
+
+            <label class="checkbox-inline">
+                <input type="checkbox" name="is_active" {% if not edit_notif or edit_notif.is_active %}checked{% endif %}>
+                Publish immediately (Active for all users)
+            </label>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-paper-plane"></i> {% if edit_notif %}Update Notification{% else %}Publish Announcement{% endif %}
+            </button>
+        </form>
+    </div>
+
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> {{ t.ad_notif_history }} ({{ notifications|length }})</h3>
+        </div>
+        <div class="notif-list">
+            {% for n in notifications %}
+            <div class="notif-item {% if not n.is_active %}notif-muted{% endif %}">
+                <div class="notif-body">
+                    <div class="notif-title-row">
+                        <strong>{{ n.title }}</strong>
+                        <span class="badge-cat">{{ n.get_notif_type_display }}</span>
+                        {% if n.is_active %}<span class="ad-pill-pub">Active</span>{% else %}<span class="ad-pill-unpub">Paused</span>{% endif %}
+                        <span class="notif-date">{{ n.created_at|date:"d M Y, h:i A" }}</span>
+                    </div>
+                    <p>{{ n.message }}</p>
+                    <div class="notif-actions">
+                        <a href="?tab=notifications&edit_notif={{ n.id }}" class="btn btn-sm btn-outline"><i class="fa-solid fa-pen"></i> Edit</a>
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="toggle_notification">
+                            <input type="hidden" name="notif_id" value="{{ n.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline">{% if n.is_active %}Pause{% else %}Publish{% endif %}</button>
+                        </form>
+                        <form method="post" style="display:inline;" onsubmit="return confirm('Delete this notification?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_notification">
+                            <input type="hidden" name="notif_id" value="{{ n.id }}">
+                            <button type="submit" class="btn btn-sm btn-danger-outline"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="dash-empty">No notifications created yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
