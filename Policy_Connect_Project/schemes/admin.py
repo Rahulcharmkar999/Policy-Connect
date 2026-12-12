@@ -15,13 +15,16 @@ from .models import (
     ChatMessage,
     ChatSession,
     FAQ,
+    GovernmentSource,
     HeroSlide,
     KnowledgeDocument,
     PortalNotification,
     SavedPolicy,
     Scheme,
+    SchemeChange,
     SchemeKnowledge,
     SiteSettings,
+    SourceCheckLog,
     Subscriber,
     UserFeedback,
     UserProfile,
@@ -228,3 +231,24 @@ class AIUsageLogAdmin(admin.ModelAdmin):
     list_display = ('provider', 'model_name', 'status', 'latency_ms', 'created_at')
     list_filter = ('provider', 'status')
     search_fields = ('query_preview', 'error_message')
+
+
+@admin.register(GovernmentSource)
+class GovernmentSourceAdmin(admin.ModelAdmin):
+    list_display = ('name', 'scheme', 'source_type', 'monitoring_enabled', 'last_status', 'last_checked_at')
+    list_filter = ('source_type', 'monitoring_enabled', 'last_status')
+    search_fields = ('name', 'scheme__title', 'source_url')
+
+
+@admin.register(SourceCheckLog)
+class SourceCheckLogAdmin(admin.ModelAdmin):
+    list_display = ('source', 'scheme', 'status', 'changes_detected', 'http_status', 'checked_at')
+    list_filter = ('status',)
+    search_fields = ('source__name', 'scheme__title', 'error_message')
+
+
+@admin.register(SchemeChange)
+class SchemeChangeAdmin(admin.ModelAdmin):
+    list_display = ('scheme', 'field_name', 'change_type', 'status', 'detected_at', 'reviewed_by')
+    list_filter = ('status', 'change_type', 'field_name')
+    search_fields = ('scheme__title', 'previous_value', 'new_value', 'source_url')

@@ -22,8 +22,11 @@
                     <span class="badge" style="background:#e0f2fe; color:#0369a1;">{{ scheme.category.name }}</span>
                     <span class="badge badge-group">{{ scheme.get_target_group_display }}</span>
                     <span class="badge badge-important"><i class="fa-solid fa-star"></i> {{ t.important_scheme }}</span>
-                    {% if scheme.is_new_update %}
-                    <span class="badge badge-update"><i class="fa-solid fa-bolt"></i> {{ t.latest_update }}</span>
+                    {% if scheme.is_new_update or raw_scheme.recently_updated_at %}
+                    <span class="badge badge-update"><i class="fa-solid fa-bolt"></i> Recently Updated</span>
+                    {% endif %}
+                    {% if raw_scheme.is_discontinued %}
+                    <span class="badge" style="background:#fee2e2; color:#b91c1c;"><i class="fa-solid fa-circle-xmark"></i> Discontinued</span>
                     {% endif %}
                 </div>
                 <h1 class="explorer-heading" style="margin-bottom:6px;">{{ scheme.title }}</h1>
@@ -94,10 +97,29 @@
             <p style="white-space:pre-line;">{{ scheme.apply_procedure }}</p>
         </div>
 
+        {% if recent_approved_changes %}
+        <div class="detail-block" style="border-left:4px solid #15803d; background:#f8fafc;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <h4 style="margin:0;"><i class="fa-solid fa-clock-rotate-left"></i> Recently Verified Changes</h4>
+                <a href="{% url 'update_history' %}?scheme={{ scheme.id }}" class="btn btn-outline btn-sm">Full Update History &rarr;</a>
+            </div>
+            {% for ch in recent_approved_changes %}
+            <div style="padding:8px 0; border-top:1px solid #e2e8f0; font-size:0.9rem;">
+                <strong>{{ ch.field_label }}</strong>
+                <span style="color:#64748b; font-size:0.82rem;">({{ ch.published_at|default:ch.detected_at|date:"d M Y" }})</span>
+                <div style="margin-top:4px; color:#0f172a;">Updated to: {{ ch.new_value|truncatechars:220 }}</div>
+                <div style="font-size:0.8rem; color:#64748b;">
+                    Source: <a href="{{ ch.source_url }}" target="_blank" rel="noopener noreferrer">{{ ch.source_url|truncatechars:60 }}</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         <div class="detail-footer-bar">
             <span style="font-size:0.85rem; color:#64748b;">
                 <i class="fa-solid fa-globe"></i> {{ t.official_portal_label }} <a href="{{ scheme.official_url }}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600;">{{ scheme.official_url }}</a>
-                &bull; {{ t.updated_label }} {{ scheme.updated_at|date:"d M Y" }}
+                &bull; {{ t.updated_label }} {{ raw_scheme.recently_updated_at|default:scheme.updated_at|date:"d M Y" }}
             </span>
             <div class="card-actions">
                 <a class="btn btn-outline btn-sm" href="{% url 'category_detail' scheme.category.slug %}">

@@ -12,7 +12,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from ..models import PortalNotification, SavedPolicy, Scheme, UserNotificationRead
+from ..models import PortalNotification, SavedPolicy, Scheme, SchemeChange, UserNotificationRead
 from .auth_pages import ensure_profile
 from .seed_initial_data import seed_notifications_if_empty
 
@@ -91,8 +91,13 @@ def user_dashboard(request):
     recommended_schemes = recommended_schemes[:6]
 
     latest_update_scheme = (
-        Scheme.objects.filter(is_new_update=True).order_by('-updated_at', '-id').first()
+        Scheme.objects.filter(is_new_update=True).order_by('-recently_updated_at', '-updated_at', '-id').first()
         or Scheme.objects.order_by('-id').first()
+    )
+    recent_approved_changes = (
+        SchemeChange.objects.filter(status='approved')
+        .select_related('scheme')
+        .order_by('-published_at', '-detected_at')[:5]
     )
 
     return render(request, 'dashboards/user_dashboard.html', {
@@ -106,6 +111,7 @@ def user_dashboard(request):
         'unread_count': unread_count,
         'recommended_schemes': recommended_schemes,
         'latest_update_scheme': latest_update_scheme,
+        'recent_approved_changes': recent_approved_changes,
     })
 
 

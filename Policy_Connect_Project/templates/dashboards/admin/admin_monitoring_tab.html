@@ -1,0 +1,383 @@
+{% comment %}Admin Dashboard Tab: Government Scheme Automatic Monitoring & Verification{% endcomment %}
+<div class="ad-card" style="margin-bottom:20px;">
+    <div class="ad-card-head" style="flex-wrap:wrap; gap:12px;">
+        <div>
+            <h3 style="margin:0;"><i class="fa-solid fa-satellite-dish"></i> Government Scheme Monitoring</h3>
+            <small style="color:#64748b;">
+                Automated source checks (default every 6 hours) &bull;
+                Last synchronization:
+                <strong>
+                    {% if monitoring_data.last_sync_time %}
+                        {{ monitoring_data.last_sync_time|date:"d M Y, h:i A" }}
+                    {% else %}
+                        Never synchronized yet
+                    {% endif %}
+                </strong>
+            </small>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="{% url 'update_history' %}" target="_blank" class="btn btn-sm btn-outline">
+                <i class="fa-solid fa-clock-rotate-left"></i> Public Update History
+            </a>
+            <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="sync_now_all">
+                <button type="submit" class="btn btn-sm btn-primary">
+                    <i class="fa-solid fa-rotate"></i> Sync Now (All Enabled)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="ad-kpi-grid" style="margin-top:14px;">
+        <div class="ad-kpi-card ad-kpi-blue">
+            <div class="ad-kpi-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <div>
+                <span class="ad-kpi-val">{{ monitoring_data.total_monitored_schemes }}</span>
+                <span class="ad-kpi-lbl">Monitored Schemes</span>
+            </div>
+        </div>
+        <div class="ad-kpi-card ad-kpi-green">
+            <div class="ad-kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+            <div>
+                <span class="ad-kpi-val">{{ monitoring_data.synced_schemes_count }}</span>
+                <span class="ad-kpi-lbl">Successfully Synced</span>
+            </div>
+        </div>
+        <div class="ad-kpi-card ad-kpi-amber">
+            <div class="ad-kpi-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+            <div>
+                <span class="ad-kpi-val">{{ monitoring_data.pending_verification }}</span>
+                <span class="ad-kpi-lbl">Pending Verification</span>
+            </div>
+        </div>
+        <div class="ad-kpi-card ad-kpi-purple">
+            <div class="ad-kpi-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div>
+                <span class="ad-kpi-val">{{ monitoring_data.failed_checks }}</span>
+                <span class="ad-kpi-lbl">Failed Source Checks</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recently Detected Changes (Admin Approval Queue) -->
+<div class="ad-card" style="margin-bottom:20px;">
+    <div class="ad-card-head">
+        <h3><i class="fa-solid fa-code-compare"></i> Recently Detected Changes</h3>
+        <span style="font-size:0.85rem; color:#64748b;">Admin approval is required before publishing changes to citizens.</span>
+    </div>
+
+    {% if monitoring_data.detected_changes %}
+    <div style="overflow-x:auto;">
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Scheme &amp; Field</th>
+                    <th>Previous Data</th>
+                    <th>New Data</th>
+                    <th>Official Source</th>
+                    <th>Detected</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ch in monitoring_data.detected_changes %}
+                <tr>
+                    <td>
+                        <strong>{{ ch.scheme.title }}</strong><br>
+                        <span class="badge" style="background:#e0f2fe; color:#0369a1;">{{ ch.field_label }}</span>
+                        <span class="badge" style="background:#f1f5f9; color:#334155;">{{ ch.get_change_type_display }}</span>
+                    </td>
+                    <td style="max-width:220px;">
+                        <button type="button" class="btn btn-sm btn-outline" onclick="openDiffModal('prev-{{ ch.id }}')">
+                            <i class="fa-regular fa-eye"></i> View Previous Data
+                        </button>
+                        <div style="font-size:0.8rem; color:#64748b; margin-top:4px;">{{ ch.previous_value|truncatechars:65|default:"(Empty)" }}</div>
+                        <template id="prev-{{ ch.id }}">
+                            <strong>Previous Value — {{ ch.scheme.title }} ({{ ch.field_label }})</strong>
+                            <pre style="white-space:pre-wrap; margin-top:10px; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #e2e8f0;">{{ ch.previous_value|default:"(Empty)" }}</pre>
+                        </template>
+                    </td>
+                    <td style="max-width:220px;">
+                        <button type="button" class="btn btn-sm btn-outline" onclick="openDiffModal('new-{{ ch.id }}')">
+                            <i class="fa-solid fa-eye"></i> View New Data
+                        </button>
+                        <div style="font-size:0.8rem; color:#0f172a; margin-top:4px;">{{ ch.new_value|truncatechars:65 }}</div>
+                        <template id="new-{{ ch.id }}">
+                            <strong>New Value — {{ ch.scheme.title }} ({{ ch.field_label }})</strong>
+                            <pre style="white-space:pre-wrap; margin-top:10px; background:#f0fdf4; padding:12px; border-radius:8px; border:1px solid #bbf7d0;">{{ ch.new_value }}</pre>
+                        </template>
+                    </td>
+                    <td>
+                        <a href="{{ ch.source_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> View Official Source
+                        </a>
+                    </td>
+                    <td style="white-space:nowrap; font-size:0.82rem;">
+                        {{ ch.detected_at|date:"d M Y" }}<br>
+                        <span style="color:#64748b;">{{ ch.detected_at|date:"h:i A" }}</span>
+                    </td>
+                    <td>
+                        {% if ch.status == 'pending' %}
+                            <span class="badge" style="background:#fef3c7; color:#b45309;">Pending Verification</span>
+                        {% elif ch.status == 'approved' %}
+                            <span class="badge" style="background:#dcfce7; color:#15803d;">Approved</span>
+                            {% if ch.reviewed_by %}<div style="font-size:0.75rem; color:#64748b;">by {{ ch.reviewed_by.username }}</div>{% endif %}
+                        {% else %}
+                            <span class="badge" style="background:#fee2e2; color:#b91c1c;">Rejected</span>
+                            {% if ch.reviewed_by %}<div style="font-size:0.75rem; color:#64748b;">by {{ ch.reviewed_by.username }}</div>{% endif %}
+                        {% endif %}
+                    </td>
+                    <td style="white-space:nowrap;">
+                        {% if ch.status == 'pending' %}
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="approve_scheme_change">
+                            <input type="hidden" name="change_id" value="{{ ch.id }}">
+                            <button type="submit" class="btn btn-sm btn-primary" style="background:#15803d; border-color:#15803d;">
+                                <i class="fa-solid fa-check"></i> Approve Update
+                            </button>
+                        </form>
+                        <form method="post" style="display:inline; margin-left:4px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="reject_scheme_change">
+                            <input type="hidden" name="change_id" value="{{ ch.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline" style="color:#b91c1c; border-color:#fca5a5;">
+                                <i class="fa-solid fa-xmark"></i> Reject Update
+                            </button>
+                        </form>
+                        {% else %}
+                        <span style="font-size:0.8rem; color:#64748b;">Reviewed {{ ch.reviewed_at|date:"d M Y" }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="dash-empty">No scheme changes detected yet. Register a government source below and click Sync Now.</p>
+    {% endif %}
+</div>
+
+<!-- Registered Government Sources & Add/Edit Form -->
+<div class="ad-grid-2" style="margin-bottom:20px;">
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3>
+                <i class="fa-solid fa-plus-circle"></i>
+                {% if monitoring_data.edit_source %}Edit Government Source{% else %}Register Government Data Source{% endif %}
+            </h3>
+            {% if monitoring_data.edit_source %}
+            <a href="?tab=monitoring" class="btn btn-sm btn-outline">Cancel Edit</a>
+            {% endif %}
+        </div>
+        <form method="post" class="dash-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_gov_source">
+            {% if monitoring_data.edit_source %}
+            <input type="hidden" name="source_id" value="{{ monitoring_data.edit_source.id }}">
+            {% endif %}
+
+            <div class="dash-form-group">
+                <label>Target Scheme</label>
+                <select name="scheme_id" required>
+                    {% for s in schemes %}
+                    <option value="{{ s.id }}" {% if monitoring_data.edit_source.scheme_id == s.id %}selected{% endif %}>{{ s.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="dash-form-group">
+                <label>Source Name</label>
+                <input type="text" name="name" required placeholder="e.g. data.gov.in PM-KISAN API"
+                       value="{{ monitoring_data.edit_source.name|default:'' }}">
+            </div>
+
+            <div class="dash-form-row">
+                <div class="dash-form-group">
+                    <label>Source Type</label>
+                    <select name="source_type">
+                        {% for val, label in monitoring_data.source_type_choices %}
+                        <option value="{{ val }}" {% if monitoring_data.edit_source.source_type == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="dash-form-group">
+                    <label>Check Interval (Hours)</label>
+                    <input type="number" name="check_interval_hours" min="1" max="168"
+                           value="{{ monitoring_data.edit_source.check_interval_hours|default:6 }}">
+                </div>
+            </div>
+
+            <div class="dash-form-group">
+                <label>Official Source URL</label>
+                <input type="url" name="source_url" required placeholder="https://api.data.gov.in/resource/..."
+                       value="{{ monitoring_data.edit_source.source_url|default:'' }}">
+            </div>
+
+            <div class="dash-form-group">
+                <label>API Key Env Variable Name (Optional, never raw key)</label>
+                <input type="text" name="api_key_env_var" placeholder="e.g. DATA_GOV_IN_API_KEY"
+                       value="{{ monitoring_data.edit_source.api_key_env_var|default:'' }}">
+            </div>
+
+            <div class="dash-form-group">
+                <label>Field Mapping JSON (Optional)</label>
+                <textarea name="field_mapping" rows="2" placeholder='{"benefits": "benefit_amount", "eligibility": "elig_text"}'>{% if monitoring_data.edit_source and monitoring_data.edit_source.field_mapping %}{{ monitoring_data.edit_source.field_mapping|safe }}{% endif %}</textarea>
+            </div>
+
+            <label style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+                <input type="checkbox" name="monitoring_enabled" {% if not monitoring_data.edit_source or monitoring_data.edit_source.monitoring_enabled %}checked{% endif %}>
+                <span>Enable Automatic Monitoring</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-floppy-disk"></i> Save Source
+            </button>
+        </form>
+    </div>
+
+    <!-- Manual Source Verification Form -->
+    <div class="ad-card">
+        <div class="ad-card-head">
+            <h3><i class="fa-solid fa-clipboard-check"></i> Manual Source Verification</h3>
+        </div>
+        <p style="font-size:0.86rem; color:#64748b; margin-bottom:12px;">
+            For official portals without an API or automated feed, record a manually verified update into the approval queue.
+        </p>
+        <form method="post" class="dash-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="record_manual_change">
+
+            <div class="dash-form-group">
+                <label>Scheme</label>
+                <select name="scheme_id" required>
+                    {% for s in schemes %}
+                    <option value="{{ s.id }}">{{ s.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="dash-form-group">
+                <label>Changed Field</label>
+                <select name="field_name" required>
+                    {% for f_key, f_label in monitoring_data.monitored_field_choices %}
+                    <option value="{{ f_key }}">{{ f_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="dash-form-group">
+                <label>Official Reference URL</label>
+                <input type="url" name="source_url" placeholder="https://www.myscheme.gov.in/...">
+            </div>
+
+            <div class="dash-form-group">
+                <label>Verified New Information</label>
+                <textarea name="new_value" rows="3" required placeholder="Paste verified updated scheme text..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-accent btn-sm">
+                <i class="fa-solid fa-plus"></i> Queue Verified Update
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Registered Sources Table -->
+<div class="ad-card" style="margin-bottom:20px;">
+    <div class="ad-card-head">
+        <h3><i class="fa-solid fa-database"></i> Monitored Government Sources</h3>
+    </div>
+    {% if monitoring_data.sources %}
+    <div style="overflow-x:auto;">
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th>Source &amp; Scheme</th>
+                    <th>Type</th>
+                    <th>Interval</th>
+                    <th>Last Check</th>
+                    <th>Status</th>
+                    <th>Controls</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for src in monitoring_data.sources %}
+                <tr>
+                    <td>
+                        <strong>{{ src.name }}</strong><br>
+                        <small style="color:#64748b;">{{ src.scheme.title }}</small><br>
+                        <a href="{{ src.source_url }}" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;">{{ src.source_url|truncatechars:50 }}</a>
+                    </td>
+                    <td>{{ src.get_source_type_display }}</td>
+                    <td>Every {{ src.check_interval_hours }}h</td>
+                    <td style="font-size:0.82rem;">
+                        {% if src.last_checked_at %}{{ src.last_checked_at|date:"d M Y, h:i A" }}{% else %}Never{% endif %}
+                    </td>
+                    <td>
+                        {% if src.last_status == 'success' %}
+                            <span class="badge" style="background:#dcfce7; color:#15803d;">Synchronized</span>
+                        {% elif src.last_status == 'failed' %}
+                            <span class="badge" style="background:#fee2e2; color:#b91c1c;" title="{{ src.last_error }}">Failed</span>
+                        {% elif src.last_status == 'manual_required' %}
+                            <span class="badge" style="background:#fef3c7; color:#b45309;" title="{{ src.last_error }}">Manual Verification</span>
+                        {% else %}
+                            <span class="badge" style="background:#f1f5f9; color:#475569;">Pending</span>
+                        {% endif %}
+                        {% if src.last_error %}
+                        <div style="font-size:0.75rem; color:#b91c1c; max-width:220px;">{{ src.last_error|truncatechars:70 }}</div>
+                        {% endif %}
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="sync_now_source">
+                            <input type="hidden" name="source_id" value="{{ src.id }}">
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-rotate"></i> Sync Now</button>
+                        </form>
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="toggle_gov_source">
+                            <input type="hidden" name="source_id" value="{{ src.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline">
+                                {% if src.monitoring_enabled %}Disable{% else %}Enable{% endif %}
+                            </button>
+                        </form>
+                        <a href="?tab=monitoring&edit_source={{ src.id }}" class="btn btn-sm btn-outline">Edit</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="dash-empty">No government data sources registered yet.</p>
+    {% endif %}
+</div>
+
+<!-- Data Inspection Modal -->
+<div id="diffViewerModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border-radius:14px; max-width:680px; width:100%; padding:24px; max-height:80vh; overflow-y:auto; box-shadow:0 20px 50px rgba(0,0,0,0.25);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h4 style="margin:0;"><i class="fa-solid fa-magnifying-glass-chart"></i> Change Data Inspector</h4>
+            <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('diffViewerModal').style.display='none'">Close</button>
+        </div>
+        <div id="diffViewerBody"></div>
+    </div>
+</div>
+
+<script>
+function openDiffModal(tplId) {
+    var tpl = document.getElementById(tplId);
+    var body = document.getElementById('diffViewerBody');
+    var modal = document.getElementById('diffViewerModal');
+    if (tpl && body && modal) {
+        body.innerHTML = tpl.innerHTML;
+        modal.style.display = 'flex';
+    }
+}
+</script>

@@ -15,6 +15,10 @@
         <a href="?tab=policies" class="ad-nav-item {% if active_tab == 'policies' %}active{% endif %}">
             <i class="fa-solid fa-file-contract"></i> <span>{{ t.ad_manage_policies }}</span>
         </a>
+        <a href="?tab=monitoring" class="ad-nav-item {% if active_tab == 'monitoring' %}active{% endif %}">
+            <i class="fa-solid fa-satellite-dish"></i> <span>Scheme Monitoring</span>
+            {% if monitoring_data.pending_verification %}<span class="ud-side-badge" style="margin-left:auto; background:#f59e0b; color:#fff; padding:2px 7px; border-radius:999px; font-size:0.75rem;">{{ monitoring_data.pending_verification }}</span>{% endif %}
+        </a>
         <a href="?tab=notifications" class="ad-nav-item {% if active_tab == 'notifications' %}active{% endif %}">
             <i class="fa-solid fa-bell"></i> <span>{{ t.ad_manage_notifs }}</span>
         </a>

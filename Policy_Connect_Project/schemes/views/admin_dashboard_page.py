@@ -5,10 +5,12 @@ Manages schemes, portal notifications, citizen users & roles,
 analytics & reports, HelpAI RAG knowledge base, and admin profile.
 """
 
+import json
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Q
 from django.db.models.functions import TruncMonth
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -18,14 +20,24 @@ from ..models import (
     ChatMessage,
     ChatSession,
     FAQ,
+    GovernmentSource,
     KnowledgeDocument,
     PortalNotification,
     SavedPolicy,
     Scheme,
+    SchemeChange,
     SchemeKnowledge,
+    SourceCheckLog,
     Subscriber,
     UserFeedback,
     UserNotificationRead,
+)
+from ..monitoring.comparator import compute_change_hash, normalize_value
+from ..monitoring.service import (
+    approve_scheme_change,
+    reject_scheme_change,
+    sync_all_due_sources,
+    sync_source,
 )
 from ..rag_engine import (
     chunk_text,
@@ -49,8 +61,12 @@ def admin_dashboard(request):
     seed_notifications_if_empty()
 
     active_tab = request.GET.get('tab', 'overview')
-    if active_tab not in ('overview', 'policies', 'notifications', 'users', 'analytics', 'helpai', 'profile'):
+    if active_tab not in ('overview', 'policies', 'monitoring', 'notifications', 'users', 'analytics', 'helpai', 'profile'):
         active_tab = 'overview'
+
+    edit_source_obj = None
+    if request.GET.get('edit_source'):
+        edit_source_obj = GovernmentSource.objects.filter(id=request.GET.get('edit_source')).first()
 
     edit_scheme_obj = None
     if request.GET.get('edit_scheme'):
@@ -282,6 +298,156 @@ def admin_dashboard(request):
                 messages.success(request, f'Verified SchemeKnowledge "{sname}" saved.')
             return redirect('/admin-dashboard/?tab=helpai')
 
+        # 6. Government Scheme Automatic Monitoring
+        elif action == 'save_gov_source':
+            source_id = request.POST.get('source_id')
+            scheme_obj = get_object_or_404(Scheme, id=request.POST.get('scheme_id'))
+            name = request.POST.get('name', '').strip()
+            source_type = request.POST.get('source_type', 'webpage')
+            source_url = request.POST.get('source_url', '').strip()
+            api_key_env_var = request.POST.get('api_key_env_var', '').strip()
+            monitoring_enabled = request.POST.get('monitoring_enabled') == 'on'
+            try:
+                interval_hours = max(1, int(request.POST.get('check_interval_hours') or 6))
+            except ValueError:
+                interval_hours = 6
+
+            mapping_raw = request.POST.get('field_mapping', '').strip()
+            field_mapping = {}
+            if mapping_raw:
+                try:
+                    parsed_map = json.loads(mapping_raw)
+                    if isinstance(parsed_map, dict):
+                        field_mapping = parsed_map
+                    else:
+                        messages.warning(request, 'Field mapping must be a JSON object; using empty mapping.')
+                except json.JSONDecodeError:
+                    messages.warning(request, 'Invalid JSON in field mapping; using empty mapping.')
+
+            if not name or not source_url:
+                messages.error(request, 'Source name and official URL are required.')
+            elif source_id:
+                src = get_object_or_404(GovernmentSource, id=source_id)
+                src.scheme = scheme_obj
+                src.name = name
+                src.source_type = source_type
+                src.source_url = source_url
+                src.api_key_env_var = api_key_env_var
+                src.field_mapping = field_mapping
+                src.monitoring_enabled = monitoring_enabled
+                src.check_interval_hours = interval_hours
+                src.save()
+                messages.success(request, f'Monitoring source "{src.name}" updated.')
+            else:
+                src, created = GovernmentSource.objects.update_or_create(
+                    scheme=scheme_obj,
+                    source_url=source_url,
+                    defaults={
+                        'name': name,
+                        'source_type': source_type,
+                        'api_key_env_var': api_key_env_var,
+                        'field_mapping': field_mapping,
+                        'monitoring_enabled': monitoring_enabled,
+                        'check_interval_hours': interval_hours,
+                    },
+                )
+                msg = 'New government source registered for monitoring.' if created else 'Existing government source updated.'
+                messages.success(request, msg)
+            return redirect('/admin-dashboard/?tab=monitoring')
+
+        elif action == 'toggle_gov_source':
+            src = get_object_or_404(GovernmentSource, id=request.POST.get('source_id'))
+            src.monitoring_enabled = not src.monitoring_enabled
+            src.save(update_fields=['monitoring_enabled', 'updated_at'])
+            state = 'enabled' if src.monitoring_enabled else 'disabled'
+            messages.info(request, f'Monitoring {state} for "{src.name}".')
+            return redirect('/admin-dashboard/?tab=monitoring')
+
+        elif action == 'delete_gov_source':
+            GovernmentSource.objects.filter(id=request.POST.get('source_id')).delete()
+            messages.info(request, 'Government monitoring source removed.')
+            return redirect('/admin-dashboard/?tab=monitoring')
+
+        elif action == 'sync_now_source':
+            src = get_object_or_404(GovernmentSource, id=request.POST.get('source_id'))
+            res = sync_source(src, force=True)
+            if res['status'] == 'success':
+                messages.success(
+                    request,
+                    f'Synchronized "{src.name}": {res["changes_detected"]} new change(s) detected for verification.',
+                )
+            elif res['status'] == 'manual_required':
+                messages.warning(request, f'Manual verification needed for "{src.name}": {res.get("error", "")}')
+            else:
+                messages.error(request, f'Sync failed for "{src.name}": {res.get("error", "Unknown error")}')
+            return redirect('/admin-dashboard/?tab=monitoring')
+
+        elif action == 'sync_now_all':
+            results = sync_all_due_sources(force=True)
+            total_changes = sum(r.get('changes_detected', 0) for r in results)
+            failed_count = sum(1 for r in results if r.get('status') == 'failed')
+            manual_count = sum(1 for r in results if r.get('status') == 'manual_required')
+            messages.info(
+                request,
+                f'Sync complete across {len(results)} enabled source(s): '
+                f'{total_changes} change(s) detected, {failed_count} failed, {manual_count} manual verification.',
+            )
+            return redirect('/admin-dashboard/?tab=monitoring')
+
+        elif action == 'approve_scheme_change':
+            change = get_object_or_404(SchemeChange, id=request.POST.get('change_id'))
+            review_note = request.POST.get('review_note', '').strip()
+            try:
+                approve_scheme_change(change, request.user, review_note=review_note)
+                messages.success(
+                    request,
+                    f'Approved and published update to "{change.scheme.title}" ({change.field_label}).',
+                )
+            except ValueError as exc:
+                messages.error(request, str(exc))
+            return redirect('/admin-dashboard/?tab=monitoring')
+
+        elif action == 'reject_scheme_change':
+            change = get_object_or_404(SchemeChange, id=request.POST.get('change_id'))
+            review_note = request.POST.get('review_note', '').strip()
+            try:
+                reject_scheme_change(change, request.user, review_note=review_note)
+                messages.info(request, f'Rejected detected change for "{change.scheme.title}" ({change.field_label}).')
+            except ValueError as exc:
+                messages.error(request, str(exc))
+            return redirect('/admin-dashboard/?tab=monitoring')
+
+        elif action == 'record_manual_change':
+            scheme_obj = get_object_or_404(Scheme, id=request.POST.get('scheme_id'))
+            field_name = request.POST.get('field_name', '').strip()
+            new_value = request.POST.get('new_value', '').strip()
+            source_url = request.POST.get('source_url', '').strip() or scheme_obj.official_url
+            if field_name not in SchemeChange.FIELD_LABELS or not new_value:
+                messages.error(request, 'Valid field name and new value are required.')
+            else:
+                prev_val = getattr(scheme_obj, field_name, '')
+                c_hash = compute_change_hash(
+                    scheme_obj.id,
+                    field_name,
+                    normalize_value(prev_val),
+                    normalize_value(new_value),
+                )
+                if SchemeChange.objects.filter(scheme=scheme_obj, change_hash=c_hash, status='pending').exists():
+                    messages.warning(request, 'An identical pending change record already exists.')
+                else:
+                    SchemeChange.objects.create(
+                        scheme=scheme_obj,
+                        field_name=field_name,
+                        change_type='removed' if field_name == 'is_discontinued' else 'modified',
+                        previous_value=str(prev_val),
+                        new_value=new_value,
+                        source_url=source_url,
+                        change_hash=c_hash,
+                        status='pending',
+                    )
+                    messages.success(request, f'Manual verification change logged for "{scheme_obj.title}".')
+            return redirect('/admin-dashboard/?tab=monitoring')
+
     policy_q = request.GET.get('q', '').strip()
     schemes_qs = Scheme.objects.select_related('category').order_by('-id')
     if policy_q:
@@ -355,9 +521,31 @@ def admin_dashboard(request):
         .order_by('-cnt')[:8]
     )
 
+    gov_sources = GovernmentSource.objects.select_related('scheme').all()
+    detected_changes = SchemeChange.objects.select_related('scheme', 'source', 'reviewed_by').all()[:50]
+    recent_check_logs = SourceCheckLog.objects.select_related('source', 'scheme').all()[:25]
+    pending_verification_count = SchemeChange.objects.filter(status='pending').count()
+    monitored_schemes_count = gov_sources.filter(monitoring_enabled=True).values('scheme_id').distinct().count()
+    synced_schemes_count = gov_sources.filter(last_status='success').values('scheme_id').distinct().count()
+    failed_checks_count = gov_sources.filter(last_status='failed').count()
+    last_sync_time = gov_sources.aggregate(latest=Max('last_checked_at'))['latest']
+
     return render(request, 'dashboards/admin_dashboard.html', {
         'active_tab': active_tab,
         'admin_profile': admin_profile,
+        'monitoring_data': {
+            'total_monitored_schemes': monitored_schemes_count,
+            'synced_schemes_count': synced_schemes_count,
+            'pending_verification': pending_verification_count,
+            'failed_checks': failed_checks_count,
+            'last_sync_time': last_sync_time,
+            'sources': gov_sources,
+            'edit_source': edit_source_obj,
+            'detected_changes': detected_changes,
+            'recent_logs': recent_check_logs,
+            'source_type_choices': GovernmentSource.SOURCE_TYPE_CHOICES,
+            'monitored_field_choices': list(SchemeChange.FIELD_LABELS.items()),
+        },
         'helpai_data': {
             'docs': KnowledgeDocument.objects.all()[:20],
             'faqs': FAQ.objects.all()[:20],

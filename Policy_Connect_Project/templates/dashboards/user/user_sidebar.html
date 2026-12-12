@@ -24,7 +24,10 @@
         </a>
         <a href="?tab=notifications" class="ud-nav-item {% if active_tab == 'notifications' %}active{% endif %}">
             <i class="fa-solid fa-bullhorn"></i> <span>{{ t.ud_new_updates }}</span>
-            {% if unread_count %}<span class="ud-side-badge">{{ unread_count }}</span>{% endif %}
+            {% if unread_count %}<span class="ud-side-badge" id="udSidebarUnreadBadge">{{ unread_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'update_history' %}" class="ud-nav-item">
+            <i class="fa-solid fa-clock-rotate-left"></i> <span>Update History</span>
         </a>
         <a href="{% url 'index' %}#eligibility" class="ud-nav-item">
             <i class="fa-solid fa-shield-check"></i> <span>{{ t.ud_elig_checker }}</span>

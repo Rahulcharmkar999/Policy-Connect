@@ -15,9 +15,9 @@
             </button>
 
             <div class="ud-topbar-right">
-                <a href="?tab=notifications" class="ud-bell-btn" title="Notification History">
+                <a href="?tab=notifications" class="ud-bell-btn" title="Notification History" id="udBellBtn">
                     <i class="fa-regular fa-bell"></i>
-                    {% if unread_count %}<span class="ud-bell-badge">{{ unread_count }}</span>{% endif %}
+                    {% if unread_count %}<span class="ud-bell-badge" id="udBellBadge">{{ unread_count }}</span>{% endif %}
                 </a>
                 <a href="?tab=profile" class="ud-user-pill">
                     <span class="ud-user-avatar">
@@ -107,4 +107,56 @@
         {% endif %}
     </div>
 </div>
+
+<div id="liveUpdateToast" style="display:none; position:fixed; bottom:24px; left:24px; z-index:9999; background:#0b2c52; color:#fff; padding:14px 18px; border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,0.22); max-width:360px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <strong style="font-size:0.92rem;"><i class="fa-solid fa-bell"></i> New Scheme Update</strong>
+        <button type="button" onclick="document.getElementById('liveUpdateToast').style.display='none'" style="background:none; border:none; color:#cbd5e1; cursor:pointer; font-size:1rem;">&times;</button>
+    </div>
+    <p id="liveUpdateToastMsg" style="margin:6px 0 8px; font-size:0.84rem; color:#e2e8f0;"></p>
+    <a href="?tab=notifications" style="color:#ff9933; font-size:0.82rem; font-weight:600; text-decoration:none;">View Notifications &rarr;</a>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    var lastPollTime = new Date().toISOString();
+    var pollUrl = "{% url 'api_updates_poll' %}";
+
+    function updateBadge(elId, count) {
+        var el = document.getElementById(elId);
+        if (count > 0) {
+            if (el) {
+                el.textContent = count;
+                el.style.display = '';
+            }
+        } else if (el) {
+            el.style.display = 'none';
+        }
+    }
+
+    function pollUpdates() {
+        fetch(pollUrl + "?since=" + encodeURIComponent(lastPollTime), { credentials: "same-origin" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (!data || !data.ok) return;
+                if (data.server_time) lastPollTime = data.server_time;
+                updateBadge("udBellBadge", data.unread_count);
+                updateBadge("udSidebarUnreadBadge", data.unread_count);
+                if (data.new_notifications && data.new_notifications.length > 0) {
+                    var toast = document.getElementById("liveUpdateToast");
+                    var msg = document.getElementById("liveUpdateToastMsg");
+                    if (toast && msg) {
+                        msg.textContent = data.new_notifications[0].title;
+                        toast.style.display = "block";
+                    }
+                }
+            })
+            .catch(function () {});
+    }
+
+    setInterval(pollUpdates, 30000);
+})();
+</script>
 {% endblock %}

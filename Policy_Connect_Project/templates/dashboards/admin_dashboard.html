@@ -68,6 +68,8 @@
             {% include "dashboards/admin/admin_overview_tab.html" %}
         {% elif active_tab == 'policies' %}
             {% include "dashboards/admin/admin_manage_policies_tab.html" %}
+        {% elif active_tab == 'monitoring' %}
+            {% include "dashboards/admin/admin_monitoring_tab.html" %}
         {% elif active_tab == 'notifications' %}
             {% include "dashboards/admin/admin_manage_notifications_tab.html" %}
         {% elif active_tab == 'users' %}

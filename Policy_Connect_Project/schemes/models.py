@@ -57,7 +57,10 @@ class Scheme(models.Model):
     document_file = models.FileField(upload_to='scheme_docs/', blank=True, null=True)
     is_published = models.BooleanField(default=True)
     is_new_update = models.BooleanField(default=False)  # Highlights scheme in Latest Updates ticker/badge
+    is_discontinued = models.BooleanField(default=False)  # Only toggled via verified/approved update
     update_note = models.CharField(max_length=255, blank=True, default='')
+    last_verified_at = models.DateTimeField(null=True, blank=True)
+    recently_updated_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateField(auto_now=True)
 
     def __str__(self):
@@ -406,3 +409,144 @@ class AIUsageLog(models.Model):
 
     def __str__(self):
         return f"{self.provider} ({self.status}) - {self.latency_ms}ms"
+
+
+# --- Section: Government Scheme Automatic Monitoring & Change Detection Models ---
+class GovernmentSource(models.Model):
+    """Registered official government data source monitored for scheme updates."""
+
+    SOURCE_TYPE_CHOICES = [
+        ('data_gov_in', 'data.gov.in Official API'),
+        ('dept_api', 'Official Department JSON API'),
+        ('rss_feed', 'Official RSS / Atom Feed'),
+        ('webpage', 'Official Government Webpage (robots.txt checked)'),
+        ('pdf_circular', 'Official Government PDF / Circular'),
+        ('manual', 'Manual Source Verification'),
+    ]
+
+    STATUS_CHOICES = [
+        ('never', 'Never Checked'),
+        ('success', 'Synchronized'),
+        ('failed', 'Failed'),
+        ('manual_required', 'Manual Verification Required'),
+    ]
+
+    scheme = models.ForeignKey(Scheme, on_delete=models.CASCADE, related_name='monitoring_sources')
+    name = models.CharField(max_length=200)
+    source_type = models.CharField(max_length=30, choices=SOURCE_TYPE_CHOICES, default='webpage')
+    source_url = models.URLField(max_length=500)
+    api_key_env_var = models.CharField(
+        max_length=100,
+        blank=True,
+        default='',
+        help_text="Name of environment variable holding the API key (never store raw keys here).",
+    )
+    field_mapping = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Optional JSON mapping from source payload keys to Scheme fields.",
+    )
+    monitoring_enabled = models.BooleanField(default=True)
+    check_interval_hours = models.PositiveIntegerField(default=6)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    last_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='never')
+    last_error = models.TextField(blank=True, default='')
+    last_content_hash = models.CharField(max_length=64, blank=True, default='')
+    last_snapshot = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['scheme__title', 'name']
+        unique_together = ('scheme', 'source_url')
+
+    def __str__(self):
+        return f"{self.name} ({self.scheme.title})"
+
+
+class SourceCheckLog(models.Model):
+    """Audit log recording every automated or manual source synchronization check."""
+
+    STATUS_CHOICES = [
+        ('success', 'Success'),
+        ('no_change', 'No Change'),
+        ('failed', 'Failed'),
+        ('manual_required', 'Manual Verification Required'),
+    ]
+
+    source = models.ForeignKey(GovernmentSource, on_delete=models.CASCADE, related_name='check_logs')
+    scheme = models.ForeignKey(Scheme, on_delete=models.CASCADE, related_name='source_check_logs')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='success')
+    http_status = models.IntegerField(null=True, blank=True)
+    changes_detected = models.PositiveIntegerField(default=0)
+    error_message = models.TextField(blank=True, default='')
+    checked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-checked_at']
+
+    def __str__(self):
+        return f"{self.source.name} [{self.status}] @ {self.checked_at:%Y-%m-%d %H:%M}"
+
+
+class SchemeChange(models.Model):
+    """Detected change in a government scheme awaiting or having received admin verification."""
+
+    CHANGE_TYPE_CHOICES = [
+        ('modified', 'Modified'),
+        ('added', 'Added'),
+        ('removed', 'Removed / Discontinued'),
+    ]
+
+    STATUS_CHOICES = [
+        ('pending', 'Pending Verification'),
+        ('approved', 'Approved & Published'),
+        ('rejected', 'Rejected'),
+    ]
+
+    FIELD_LABELS = {
+        'title': 'Scheme Title',
+        'ministry': 'Ministry / Department',
+        'benefits': 'Benefits / Financial Assistance',
+        'eligibility': 'Eligibility Criteria',
+        'documents': 'Required Documents',
+        'apply_procedure': 'Application Procedure / Guidelines',
+        'max_income': 'Annual Income Ceiling (INR)',
+        'official_url': 'Official Portal URL',
+        'update_note': 'Deadline / Update Note',
+        'is_discontinued': 'Scheme Application Status',
+    }
+
+    scheme = models.ForeignKey(Scheme, on_delete=models.CASCADE, related_name='changes')
+    source = models.ForeignKey(
+        GovernmentSource, null=True, blank=True, on_delete=models.SET_NULL, related_name='detected_changes'
+    )
+    field_name = models.CharField(max_length=100)
+    change_type = models.CharField(max_length=20, choices=CHANGE_TYPE_CHOICES, default='modified')
+    previous_value = models.TextField(blank=True, default='')
+    new_value = models.TextField(blank=True, default='')
+    source_url = models.URLField(max_length=500, default='https://www.myscheme.gov.in/')
+    change_hash = models.CharField(max_length=64, db_index=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    detected_at = models.DateTimeField(auto_now_add=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='reviewed_scheme_changes',
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.CharField(max_length=255, blank=True, default='')
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-detected_at', '-id']
+
+    @property
+    def field_label(self):
+        return self.FIELD_LABELS.get(self.field_name, self.field_name.replace('_', ' ').title())
+
+    def __str__(self):
+        return f"{self.scheme.title} | {self.field_label} ({self.status})"

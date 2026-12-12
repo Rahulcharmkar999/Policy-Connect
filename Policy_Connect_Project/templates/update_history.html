@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Scheme Update History | Policy Connect{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'index' %}"><i class="fa-solid fa-house"></i> {{ t.nav_home|default:"Home" }}</a>
+    <span>/</span>
+    <span>Scheme Update History</span>
+</div>
+
+<section class="explorer-panel">
+    <div class="detail-header-bar" style="margin-bottom:16px;">
+        <div>
+            <h1 class="explorer-heading" style="margin-bottom:4px;">
+                <i class="fa-solid fa-clock-rotate-left"></i> Official Scheme Update History
+            </h1>
+            <p style="color:#64748b; margin:0;">
+                Verified and admin-approved changes detected from authorized government sources.
+            </p>
+        </div>
+        <form method="get" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select name="scheme" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                <option value="">All Schemes</option>
+                {% for s in schemes_list %}
+                <option value="{{ s.id }}" {% if selected_scheme_id == s.id %}selected{% endif %}>{{ s.title }}</option>
+                {% endfor %}
+            </select>
+            <select name="field" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                <option value="">All Fields</option>
+                {% for f_key, f_label in field_choices %}
+                <option value="{{ f_key }}" {% if selected_field == f_key %}selected{% endif %}>{{ f_label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            {% if selected_scheme_id or selected_field %}
+            <a href="{% url 'update_history' %}" class="btn btn-outline btn-sm">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if changes %}
+    <div style="display:flex; flex-direction:column; gap:14px;">
+        {% for ch in changes %}
+        <div class="detail-block" style="margin-top:0; border-left:4px solid #15803d;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <div>
+                    <a href="{% url 'scheme_detail' ch.scheme.id %}" style="font-size:1.05rem; font-weight:700; color:var(--primary); text-decoration:none;">
+                        {{ ch.scheme.title }}
+                    </a>
+                    <span class="badge" style="background:#e0f2fe; color:#0369a1; margin-left:6px;">{{ ch.field_label }}</span>
+                    <span class="badge" style="background:#dcfce7; color:#15803d; margin-left:4px;">Approved &amp; Published</span>
+                </div>
+                <span style="font-size:0.84rem; color:#64748b;">
+                    <i class="fa-regular fa-calendar-check"></i>
+                    Updated: {{ ch.published_at|default:ch.detected_at|date:"d M Y, h:i A" }}
+                </span>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-top:8px;">
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;">
+                    <div style="font-size:0.78rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:4px;">Previous Information</div>
+                    <div style="font-size:0.9rem; color:#334155; white-space:pre-line;">{{ ch.previous_value|default:"(Not previously specified)" }}</div>
+                </div>
+                <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 12px;">
+                    <div style="font-size:0.78rem; font-weight:700; color:#15803d; text-transform:uppercase; margin-bottom:4px;">Updated Information</div>
+                    <div style="font-size:0.9rem; color:#0f172a; white-space:pre-line;">{{ ch.new_value }}</div>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px; font-size:0.84rem; color:#64748b;">
+                <span>
+                    Official Source:
+                    <a href="{{ ch.source_url }}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600;">
+                        {{ ch.source_url|truncatechars:65 }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                </span>
+                <a href="{% url 'scheme_detail' ch.scheme.id %}" class="btn btn-outline btn-sm">View Scheme &rarr;</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="important-banner" style="margin-top:12px;">
+        <i class="fa-solid fa-circle-info"></i> No approved scheme updates have been recorded yet.
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -33,14 +33,31 @@
     <div class="ud-panel-card">
         <div class="ud-panel-head">
             <h4><i class="fa-solid fa-bullhorn"></i> {{ t.ud_latest_updates }}</h4>
-            <a href="?tab=notifications">{{ t.ud_view_all }} &rarr;</a>
+            <a href="{% url 'update_history' %}">Update History &rarr;</a>
         </div>
         {% if latest_update_scheme %}
         <div class="ud-latest-update-box">
-            <div class="ud-update-badge"><i class="fa-solid fa-landmark"></i> {{ latest_update_scheme.level }}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                <div class="ud-update-badge"><i class="fa-solid fa-landmark"></i> {{ latest_update_scheme.level }}</div>
+                <span class="badge badge-update" style="font-size:0.74rem;"><i class="fa-solid fa-bolt"></i> Recently Updated</span>
+            </div>
             <h5>{{ latest_update_scheme.title }}</h5>
-            <p>{{ latest_update_scheme.update_note|default:latest_update_scheme.benefits|truncatechars:125 }}</p>
+            <p style="margin-bottom:4px;">{{ latest_update_scheme.update_note|default:latest_update_scheme.benefits|truncatechars:125 }}</p>
+            <small style="display:block; color:#64748b; margin-bottom:8px;">
+                Updated: {{ latest_update_scheme.recently_updated_at|default:latest_update_scheme.updated_at|date:"d M Y" }}
+            </small>
             <a href="{% url 'scheme_detail' latest_update_scheme.id %}" class="ud-card-btn ud-btn-blue">{{ t.ud_read_more }} &rarr;</a>
+        </div>
+        {% endif %}
+        {% if recent_approved_changes %}
+        <div style="margin-top:10px; border-top:1px solid #e2e8f0; padding-top:8px;">
+            <strong style="font-size:0.82rem; color:#334155;">Recent Verified Changes:</strong>
+            {% for ch in recent_approved_changes|slice:":2" %}
+            <div style="font-size:0.8rem; color:#475569; margin-top:4px;">
+                &bull; <a href="{% url 'scheme_detail' ch.scheme.id %}" style="font-weight:600; color:var(--primary);">{{ ch.scheme.title }}</a>
+                ({{ ch.field_label }}) &mdash; {{ ch.published_at|default:ch.detected_at|date:"d M" }}
+            </div>
+            {% endfor %}
         </div>
         {% endif %}
     </div>
