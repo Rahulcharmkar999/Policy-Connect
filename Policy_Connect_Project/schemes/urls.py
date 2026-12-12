@@ -20,6 +20,7 @@ urlpatterns = [
 
     # --- Section: Public JSON APIs ---
     path('api/schemes/', scheme_search_api.api_schemes, name='api_schemes'),
+    path('api/live-updates/', scheme_search_api.api_live_updates, name='api_live_updates'),
     path('api/subscribe/', scheme_search_api.api_subscribe, name='api_subscribe'),
     path('api/chatbot/', chatbot_api.api_chatbot, name='api_chatbot'),
     path('api/chatbot/history/', chatbot_api.api_chatbot_history, name='api_chatbot_history'),

@@ -135,3 +135,32 @@ def api_subscribe(request):
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
     return JsonResponse({'status': 'error', 'message': 'Invalid method'}, status=405)
+
+
+from django.http import JsonResponse
+from ..i18n import get_request_language, localize_scheme
+from ..models import Scheme
+
+
+def api_live_updates(request):
+    lang = get_request_language(request)
+    raw_updates = Scheme.objects.filter(
+        is_published=True,
+        is_new_update=True
+    ).select_related('category').order_by('-updated_at', '-id')[:10]
+
+    data = []
+    for s in raw_updates:
+        u = localize_scheme(s, lang)
+        is_dict = isinstance(u, dict)
+        level = u['level'] if is_dict else u.level
+        data.append({
+            'id': u['id'] if is_dict else u.id,
+            'title': u['title'] if is_dict else u.title,
+            'level': level,
+            'level_display': s.get_level_display(),
+            'update_note': (u.get('update_note') if is_dict else u.update_note) or 'New update available',
+            'official_url': u['official_url'] if is_dict else u.official_url,
+        })
+
+    return JsonResponse({'updates': data, 'count': len(data)})
